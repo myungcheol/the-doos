@@ -1,4 +1,15 @@
 * { box-sizing: border-box; }
+.account-page { max-width: 680px; margin: 40px auto; padding: 24px; background: white; line-height: 1.7; overflow-wrap: anywhere; }
+.login-form { display: grid; gap: 16px; max-width: 360px; }
+.login-form label { display: grid; gap: 4px; }
+.login-form input { padding: 8px; font: inherit; }
+.account-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.account-status small { color: #536171; }
+.name-target:focus { outline: none; }
+.name-target:focus-visible rect { stroke-width: 4; stroke-dasharray: 5 2; }
+.name-target[aria-pressed="true"] rect { stroke: lime; stroke-width: 3; }
+.scan-placeholder { min-height: 100%; display: grid; place-content: center; text-align: center; padding: 24px; color: #536171; }
+.toolbar-controls form { display: flex; gap: 4px; }
 body { margin: 0; font-family: system-ui, sans-serif; color: #202a36; background: #f2f4f7; }
 button, select { font: inherit; }
 button { cursor: pointer; border: 1px solid #c5ced9; border-radius: 6px; background: #fff; padding: 6px 10px; color: inherit; }

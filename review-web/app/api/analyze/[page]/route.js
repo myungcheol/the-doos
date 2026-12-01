@@ -1,4 +1,7 @@
 import {reviewDB} from '../../../../lib/review-db';
+import {reviewRecords} from '../../../../lib/review-records.mjs';
+import {access} from 'node:fs/promises';
+import path from 'node:path';
 
 export async function GET(req, {params}) {
   const {page} = await params;
@@ -7,6 +10,8 @@ export async function GET(req, {params}) {
   if (!/^\d{3}$/.test(page) || (requested !== null && !/^\d{1,19}$/.test(requested))) {
     return Response.json({error:'쪽 또는 적재 번호가 올바르지 않습니다.'}, {status:400});
   }
+  try {await access(path.resolve(process.cwd(),`../scan/genealogy/${page}.jpg`));}
+  catch {return Response.json({error:`${page}쪽 스캔 파일이 없습니다.`,code:'scan_missing'},{status:404});}
   try {
     const db = reviewDB();
     const {rows:runs} = await db.query(`SELECT i.id, i.run_id, i.status,
@@ -24,13 +29,7 @@ export async function GET(req, {params}) {
     const bbox = r => [r.left_px,r.top_px,r.right_px,r.bottom_px];
     const bands = rows.filter(r => r.kind === 'band').map(r => ({bbox:bbox(r),
       columns:rows.filter(c => c.parent_region_id === r.id).map(c => ({bbox:bbox(c)}))}));
-    const {rows:records} = await db.query(`SELECT m.candidate_index, p.name_hanja, p.review_status,
-      EXISTS(SELECT FROM genealogy.current_persons v WHERE v.id=p.id) AS visible,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'raw',f.raw_text,
-        'kind',f.kind,'status',f.review_status,'explanation',COALESCE(f.explanation_manual,f.explanation_automatic))
-        ORDER BY f.id) FROM genealogy.current_facts f WHERE f.occurrence_id=o.id), '[]') AS facts
-      FROM genealogy.import_occurrences m JOIN genealogy.person_occurrences o ON o.id=m.occurrence_id
-      JOIN genealogy.persons p ON p.id=o.person_id WHERE m.import_id=$1`, [selected.id]);
+    const records = await reviewRecords(db,selected.id);
     const corrected = selected.variant === 'deskewed';
     return Response.json({people:extraction, layout:{width:selected.width,height:selected.height,bands},
       variant:corrected ? 'corrected' : 'original', correctedUrl:corrected ? `/api/corrected/${page}-${selected.sha256}` : null,

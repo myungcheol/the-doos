@@ -1,11 +1,13 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
+import AccountStatus from './account-status';
 
 const KINDS = {birth:'출생', death:'사망', burial_date:'이장·매장 날짜', burial_note:'묘소 원문',
   office:'관직', education:'학력·과거', general_information:'일반 부가 정보', unclassified:'미분류 원문', spouse_information:'배우자 정보', ambiguous_event:'사건 종류 불확실', date_unspecified:'날짜 (생몰 표지 미확인)'};
 const PRECISION = {year:'연', year_month:'연·월', year_month_day:'연·월·일', month:'월만', month_day:'월·일', day:'일만', year_day:'연·일'};
 
 const IMPORT_STATUS = {applied:'최초 적재', equivalent:'동일한 추출', needs_review:'기존 추출과 차이 있음'};
+const REVIEW_STATUS = {pending:'미검수',confirmed:'확정',rejected:'거절'};
 
 function dateSummary(date) {
   const year = date.year_number ? `${date.year_number}년 (${date.year_text})` : date.year_text || '연도 미상';
@@ -50,7 +52,9 @@ export default function Home() {
   const [imageSize, setImageSize] = useState({width:688, height:948});
   const [zoom, setZoom] = useState(1);
   const [referencePages, setReferencePages] = useState({});
-  useEffect(() => { fetch('/api/pages').then(r => r.json()).then(setPages); }, []);
+  const [imageError,setImageError] = useState(false), [pageInput,setPageInput] = useState('001');
+  const [scanMissing,setScanMissing] = useState(false);
+  useEffect(() => { fetch('/api/pages').then(r => {if(!r.ok) throw Error('쪽 목록을 불러올 수 없습니다.');return r.json();}).then(setPages).catch(e=>setError(e.message)); }, []);
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
       const {width, height} = entries[0].contentRect;
@@ -64,13 +68,14 @@ export default function Home() {
   async function loadPage(targetPage, importId) {
     const request = ++lookup.current;
     setPage(targetPage);
+    setPageInput(targetPage);setImageError(false);setScanMissing(false);
     setLoading(true); setError(''); setData(null); setReferencePages({}); setPerson(-1); setInfo(-1); setItemIndex(-1); setChildIndex(-1); setVariant('original');
     try {
       const suffix = importId ? '?import=' + importId : '';
       const response = await fetch(`/api/analyze/${targetPage}${suffix}`);
       const result = await response.json();
       if (request !== lookup.current) return;
-      if (!response.ok) throw Error(result.error);
+      if (!response.ok) {setScanMissing(result.code === 'scan_missing');throw Error(result.error);}
       setVariant(result.variant);
       setData(result);
     } catch (e) { if (request === lookup.current) setError(e.message); } finally { if (request === lookup.current) setLoading(false); }
@@ -112,7 +117,8 @@ export default function Home() {
   function openTarget(reference, targetIndex) {
     const target = referencePages[reference.target_page];
     if (!target?.people) return;
-    setPage(String(reference.target_page).padStart(3,'0')); setVariant(target.variant); setData(target);
+    lookup.current++;setLoading(false);setError('');setImageError(false);setScanMissing(false);
+    setPage(String(reference.target_page).padStart(3,'0'));setPageInput(String(reference.target_page).padStart(3,'0')); setVariant(target.variant); setData(target);
     setPerson(targetIndex); setInfo(-1); setItemIndex(-1); setChildIndex(-1); setTab('references');
   }
   const activeItem = candidate?.information?.items[itemIndex];
@@ -122,13 +128,22 @@ export default function Home() {
   const generalItems = indexedInformation.filter(({item}) => item.kind !== 'spouse_information' && !LIFE_KINDS.has(item.kind));
   const fitScale = Math.max(.01, Math.min(viewport.width/imageSize.width, viewport.height/imageSize.height));
   const scale = fitScale * zoom;
+  function selectPerson(index) {
+    setPerson(index);setInfo(-1);setItemIndex(-1);setChildIndex(-1);setTab('current');
+  }
   return <main className="review-shell">
     <header className="review-toolbar">
     <h1>족보 인물 후보 검수</h1>
+    <AccountStatus/>
     <div className="toolbar-controls">
     <select aria-label="스캔 쪽" disabled={loading} value={page} onChange={e => loadPage(e.target.value)}>
+      {!pages.includes(page) && <option value={page}>{page}</option>}
       {pages.map(p => <option key={p}>{p}</option>)}
     </select>{' '}
+    <form onSubmit={e=>{e.preventDefault();if(/^\d{1,3}$/.test(pageInput)) loadPage(pageInput.padStart(3,'0'));}}>
+      <input aria-label="쪽 번호 직접 입력" value={pageInput} onChange={e=>setPageInput(e.target.value)} pattern="[0-9]{1,3}" maxLength={3} inputMode="numeric" required size={3}/>
+      <button disabled={loading}>이동</button>
+    </form>
     <button onClick={() => loadPage(page, data?.selected)} disabled={loading}>{loading ? '조회 중…' : '다시 조회'}</button>{' '}
     <label><input type="checkbox" checked={bands} onChange={e => setBands(e.target.checked)}/>단</label>{' '}
     <label><input type="checkbox" checked={cols} onChange={e => setCols(e.target.checked)}/>열</label>
@@ -154,24 +169,35 @@ export default function Home() {
     </label>}
     </div>
       <div className="scan-viewport" ref={viewportRef}>
+      {scanMissing || imageError ? <div className="scan-placeholder" role="status">
+        <h2>{scanMissing ? `${page}쪽 스캔 없음` : `${page}쪽 이미지를 불러올 수 없습니다`}</h2>
+        <p>{scanMissing ? '이 쪽은 스캔 파일이 없습니다. 다른 쪽을 선택해 주세요.' : '다시 조회하거나 다른 쪽을 선택해 주세요.'}</p>
+      </div> : <>
       <div className="scan-canvas" style={{width:Math.max(viewport.width,imageSize.width*scale), height:Math.max(viewport.height,imageSize.height*scale)}}>
       <div className="scan-stage" style={{width:imageSize.width*scale, height:imageSize.height*scale}}>
-        <img src={data && variant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
-          onLoad={e => setImageSize({width:e.currentTarget.naturalWidth, height:e.currentTarget.naturalHeight})}
+        <img key={`${page}-${data?.selected || 'original'}`} src={data && variant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
+          onLoad={e => {setImageError(false);setImageSize({width:e.currentTarget.naturalWidth, height:e.currentTarget.naturalHeight});}}
+          onError={()=>setImageError(true)}
           style={{display:'block', width:'100%', height:'100%'}} alt={`${page}쪽`}/>
         {data && <svg viewBox={`0 0 ${data.layout.width} ${data.layout.height}`}
           style={{position:'absolute', inset:0, width:'100%', height:'100%', pointerEvents:'none'}}>
           {bands && data.layout.bands.map((b,i) => rect(b.bbox,'red',`b${i}`))}
           {cols && data.layout.bands.flatMap((b,i) => b.columns.map((c,j) => rect(c.bbox,'blue',`c${i}-${j}`)))}
-          {data.people.candidates.map((p,i) => rect(p.name_bbox,i === person ? 'lime' : 'orange',`p${i}`))}
+          {data.people.candidates.map((p,i) => <g key={i} role="button" tabIndex={0}
+            className="name-target" aria-label={`${p.name_text} · 단 ${p.band} · 후보 ${i+1} 선택`} aria-pressed={i === person}
+            onClick={()=>selectPerson(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPerson(i);}}}
+            style={{pointerEvents:'all',cursor:'pointer'}}>
+            {rect(p.name_bbox,i === person ? 'lime' : 'orange',`p${i}`)}
+          </g>)}
           {tab === 'family' && parentEdge && rect(data.people.candidates[parentEdge.parent].name_bbox,'magenta','parent')}
           {tab === 'family' && childEdges.map(edge => rect(data.people.candidates[edge.child].name_bbox,'magenta',`child${edge.child}`))}
           {candidate?.information_candidates.map((r,i) => rect(r.bbox, i === info || selectedRefs.includes(i) ? 'yellow' : '#00ffff', `info${i}`, i === info || selectedRefs.includes(i)))}
         </svg>}
       </div>
       </div>
+      </>}
       </div>
-      <p className="scan-caption">{page}쪽 · {variant === 'corrected' ? '보정본' : '원본'} · 정보 항목을 누르면 근거 영역이 노란색으로 표시됩니다.</p>
+      <p className="scan-caption">{scanMissing ? `${page}쪽 스캔 없음` : imageError ? `${page}쪽 이미지를 불러올 수 없습니다.` : `${page}쪽 · ${variant === 'corrected' ? '보정본' : '원본'} · 이름 영역을 누르면 인물이 선택됩니다. 정보 항목은 노란색으로 강조됩니다.`}</p>
       </section>
       <aside className="review-panel" aria-label="인물 정보 검수">
         {error && <pre role="alert" className="review-error">{error}</pre>}
@@ -179,9 +205,11 @@ export default function Home() {
         {data && <>
         <div className="person-picker">
         <h2>인물 후보 {data.people.candidates.length}명</h2>
-        <select aria-label="검수할 인물" value={person} onChange={e => {setPerson(Number(e.target.value));setInfo(-1);setItemIndex(-1);setChildIndex(-1);setTab('life');}}>
+        {data.people.candidates.length === 0 && <p>저장된 실행에서 인물 후보를 찾지 못했습니다. 스캔과 단·열 영역을 확인하세요.</p>}
+        <p>현재 선택: OCR 실행 #{data.runs.find(r=>r.id===data.selected)?.run_id} · {IMPORT_STATUS[data.runs.find(r=>r.id===data.selected)?.status]}</p>
+        <select aria-label="검수할 인물" value={person} onChange={e => selectPerson(Number(e.target.value))}>
           <option value={-1}>인물을 선택하세요</option>
-          {data.people.candidates.map((p,i) => <option key={i} value={i}>{p.name_text} (단 {p.band})</option>)}
+          {data.people.candidates.map((p,i) => <option key={i} value={i}>{p.name_text} (단 {p.band} · 후보 {i+1})</option>)}
         </select>
         <p>주황: 이름 · 초록: 선택 인물 · 청록: 정보 · 노랑: 선택 정보</p>
         {candidate && <nav className="detail-tabs" aria-label="검수 정보 종류">
@@ -191,11 +219,16 @@ export default function Home() {
         {candidate && <div className="person-details"><h3>{candidate.name_text}</h3>
           {tab === 'current' && <section>
             {record ? <>
-              <p>{record.name_hanja || '이름 미상'} · {{pending:'미검수',confirmed:'확정',rejected:'거절'}[record.review_status]}
+              <p>{record.name_hanja || '이름 미상'} · {REVIEW_STATUS[record.review_status] || '인물 연결 없음'}
                 {record.visible ? '' : ' · 서비스 조회 제외'}</p>
-              <h4>현재 조회되는 부가 정보</h4>
+              <p>인물 #{record.person_id || '미연결'} · 출현 #{record.occurrence_id} · 출현 {REVIEW_STATUS[record.occurrence_status]}
+                {record.review_locked ? ' · 수동 검수값 보호 중' : ''}</p>
+              <p>이 탭은 현재 DB 값입니다. 나머지 탭은 선택한 OCR 실행 당시의 후보로, 현재 검수값과 다를 수 있습니다.</p>
+              <h4>이 출현에 기록된 부가 정보</h4>
               {record.facts.length ? <ul>{record.facts.map(f => <li key={f.id}>
-                {KINDS[f.kind]} · {f.raw}{f.explanation && <div>{f.explanation}</div>}
+                {KINDS[f.kind] || f.kind} · {f.raw}{f.explanation && <div>{f.explanation}</div>}
+                <div>소속: {f.subject_person_id === record.person_id ? '본인' : f.subject_name || '미확정'} · {REVIEW_STATUS[f.status]}
+                  {f.visible ? '' : ' · 서비스 조회 제외'}{f.review_locked ? ' · 수동 검수값 보호 중' : ''}</div>
               </li>)}</ul> : <p>표시할 부가 정보가 없습니다.</p>}
             </> : <p>기존 인물과 대조가 필요한 추출입니다.</p>}
           </section>}
@@ -235,7 +268,7 @@ export default function Home() {
               onSelect={i => {setItemIndex(i); setInfo(-1); setChildIndex(-1);}}/>
           </section>}
           {candidate.spouses && <section hidden={tab !== 'spouses'}>
-            <h3>T009 배우자·혼인 후보 — 초안</h3>
+            <h3>배우자·혼인 OCR 후보</h3>
             <p>각 항목은 별도 인물 후보입니다. 본부인 여부는 추정하지 않으며, 친족 정보로 보이는 부분은 보류합니다.</p>
             <ul>{candidate.spouses.people.map(p => {
               const relation = candidate.spouses.marriages.find(m => m.to === p.id);
