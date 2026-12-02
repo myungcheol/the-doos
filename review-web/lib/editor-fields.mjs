@@ -1,0 +1,3 @@
+export const personFields = {name_hanja:'text',name_unknown:'boolean',review_status:'status'};
+export const factFields = {kind:'kind',review_status:'status',explanation_manual:'text',year_text:'text',month_text:'text',day_text:'text',month:'integer',day:'integer',calendar:'calendar',leap_month:'nullable_boolean',gregorian_year:'integer',normalized_month:'integer',normalized_day:'integer',month_assumed:'boolean',day_assumed:'boolean',conversion_status:'conversion'};
+export const kinds = ['birth','death','burial_date','burial_note','office','education','spouse_information','general_information','unclassified','ambiguous_event','date_unspecified'];

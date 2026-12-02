@@ -154,7 +154,7 @@ def original_bounds(bbox, rotation, size):
 
 def save_fact(db, item, owner, subject, occurrence, info, regions, version):
     date = item.get('date', {})
-    date_columns = ('year_text','month_text','day_text','year_number','calendar','leap_month',
+    date_columns = ('year_text','month_text','day_text','calendar','leap_month',
                     'gregorian_year','normalized_month','normalized_day','month_assumed','day_assumed',
                     'conversion_status')
     fields = {key: date[key] for key in date_columns if key in date}

@@ -16,9 +16,7 @@ def date_phrase(date):
     if not date or not any(date.get(key) for key in ('year_text', 'month_text', 'day_text')):
         return None
     year = date.get('year_text')
-    if date.get('year_number') and year:
-        year = f"{date['year_number']}년 (원문 {year})"
-    elif date.get('gregorian_year') and year:
+    if date.get('gregorian_year') and year:
         year = f"{year} (서기 {date['gregorian_year']}년)"
     month = date.get('month')
     day = date.get('day')

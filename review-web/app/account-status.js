@@ -33,6 +33,6 @@ export default function AccountStatus() {
   return <div className="account-status" aria-live="polite">
     <span>{loading ? '로그인 확인 중…' : error || (user ? user.role === 'admin' ? '관리자 로그인 중' : '일반 사용자 로그인 중' : '방문자 · 공개 열람')}</span>
     {user ? <button disabled={loading} onClick={logout}>로그아웃</button> : <a href="/login">관리자 로그인</a>}
-    <small>현재 화면은 조회 전용입니다.</small>
+    {user?.role === 'admin' && <a href="/edit">인물·부가 정보 편집</a>}
   </div>;
 }

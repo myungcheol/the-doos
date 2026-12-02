@@ -18,7 +18,7 @@ def cycle_of(year):
     return STEMS[(year - 4) % 10] + BRANCHES[(year - 4) % 12]
 
 
-def normalize_date(date, *, era=None, ordinal=None, accession=False, cycle=None):
+def normalize_date(date, *, era=None, ordinal=None, accession=False, cycle=None, explicit_gregorian_year=None):
     """Return a new date. Candidate years for a lone cycle span Goryeo to publication."""
     candidates = []
     if era:
@@ -31,8 +31,8 @@ def normalize_date(date, *, era=None, ordinal=None, accession=False, cycle=None)
                 year = None
             if year is not None:
                 candidates.append({'year': year, 'entry': row['id'], 'source': row['source']})
-    elif date.get('year_number') is not None:
-        candidates.append({'year': date['year_number']})
+    elif explicit_gregorian_year is not None:
+        candidates.append({'year': explicit_gregorian_year})
     elif cycle and re.fullmatch(CYCLE + '年?', date.get('year_text') or ''):
         candidates = [{'year': y} for y in range(918, 1988) if cycle_of(y) == cycle]
 

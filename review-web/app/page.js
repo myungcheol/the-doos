@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
 import AccountStatus from './account-status';
+import Editor from './person-editor';
 
 const KINDS = {birth:'출생', death:'사망', burial_date:'이장·매장 날짜', burial_note:'묘소 원문',
   office:'관직', education:'학력·과거', general_information:'일반 부가 정보', unclassified:'미분류 원문', spouse_information:'배우자 정보', ambiguous_event:'사건 종류 불확실', date_unspecified:'날짜 (생몰 표지 미확인)'};
@@ -10,7 +11,7 @@ const IMPORT_STATUS = {applied:'최초 적재', equivalent:'동일한 추출', n
 const REVIEW_STATUS = {pending:'미검수',confirmed:'확정',rejected:'거절'};
 
 function dateSummary(date) {
-  const year = date.year_number ? `${date.year_number}년 (${date.year_text})` : date.year_text || '연도 미상';
+  const year = date.year_text || '연도 미상';
   const years = date.date_details?.candidate_years || [];
   const statuses = {
     resolved: `서기 ${date.gregorian_year}년`,
@@ -18,7 +19,7 @@ function dateSummary(date) {
     conflict: '연도와 간지 불일치',
     unresolved: '연도 확인 필요',
   };
-  const status = statuses[date.conversion_status] || (date.year_number ? '숫자 연도 판독' : '서기 미환산');
+  const status = statuses[date.conversion_status] || '서기 미환산';
   return `${year} / ${date.leap_month ? '윤' : ''}${date.month_text || '월 미상'} / ${date.day_text || '일 미상'} (${status})${date.ocr_corrections?.length ? ' · 연도 OCR 보정 후보 포함' : ''}`;
 }
 
@@ -131,6 +132,16 @@ export default function Home() {
   function selectPerson(index) {
     setPerson(index);setInfo(-1);setItemIndex(-1);setChildIndex(-1);setTab('current');
   }
+  async function refreshRecords() {
+    const request=lookup.current;
+    try {
+      const response=await fetch(`/api/analyze/${page}?import=${data.selected}`);
+      const result=await response.json();
+      if(request!==lookup.current)return;
+      if(!response.ok)throw Error(result.error);
+      setData(previous=>({...previous,records:result.records}));
+    }catch(e){setError(`저장은 완료됐지만 표시 갱신에 실패했습니다: ${e.message}`);}
+  }
   return <main className="review-shell">
     <header className="review-toolbar">
     <h1>족보 인물 후보 검수</h1>
@@ -216,7 +227,10 @@ export default function Home() {
           {[['current','현재 검수값'],['raw','원문'],['life','생몰'],['spouses','배우자·혼인'],['general','일반정보'],['family','부모·자녀'],['references','다른 쪽 참조']].map(([key,label]) => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
         </nav>}
         </div>
-        {candidate && <div className="person-details"><h3>{candidate.name_text}</h3>
+        {candidate && <div className="person-details"><h3>{record?.name_hanja || candidate.name_text}</h3>
+          {record && <p>확정 독음: <strong>{record.confirmed_reading || '미확정'}</strong>
+            {!record.confirmed_reading && record.reading_candidates?.length>0 && <> · 후보: {record.reading_candidates.join(', ')}</>}</p>}
+          {record?.person_id && <div hidden={tab!=='edit'}><Editor key={`${page}-${data.selected}-${record.person_id}`} embedded personId={record.person_id} onSaved={refreshRecords} onClose={()=>setTab('current')}/></div>}
           {tab === 'current' && <section>
             {record ? <>
               <p>{record.name_hanja || '이름 미상'} · {REVIEW_STATUS[record.review_status] || '인물 연결 없음'}
@@ -225,6 +239,7 @@ export default function Home() {
                 {record.review_locked ? ' · 수동 검수값 보호 중' : ''}</p>
               <p>이 탭은 현재 DB 값입니다. 나머지 탭은 선택한 OCR 실행 당시의 후보로, 현재 검수값과 다를 수 있습니다.</p>
               <h4>이 출현에 기록된 부가 정보</h4>
+              {record.person_id && <p><button onClick={()=>setTab('edit')}>이 인물 편집 (관리자)</button></p>}
               {record.facts.length ? <ul>{record.facts.map(f => <li key={f.id}>
                 {KINDS[f.kind] || f.kind} · {f.raw}{f.explanation && <div>{f.explanation}</div>}
                 <div>소속: {f.subject_person_id === record.person_id ? '본인' : f.subject_name || '미확정'} · {REVIEW_STATUS[f.status]}
@@ -262,10 +277,20 @@ export default function Home() {
               style={{fontWeight:i === info ? 'bold' : 'normal'}}>{r.text} ({r.score.toFixed(2)})</button>
           </li>)}</ul></section>
           {candidate.information && <section hidden={tab !== 'life'}>
-            <h3>본인 생몰 정보</h3>
-            <p>본인의 출생·사망·매장 날짜와 생몰 표지를 확인하지 못한 날짜 후보를 표시합니다. 배우자·첩의 생몰은 배우자·혼인 탭에서 확인합니다.</p>
+            <h3>본인 생몰 정보 · 현재 DB 값</h3>
+            <p>관리자가 수정한 날짜는 여기에 표시합니다. 원문은 OCR 판독 당시 그대로 보존합니다.</p>
+            {record ? <ul>{record.facts.filter(f=>LIFE_KINDS.has(f.kind) && f.subject_person_id===record.person_id).map(f=><li key={f.id}>
+              <strong>{KINDS[f.kind]} #{f.id}</strong>
+              <div>연 표기: {f.year_text || '미상'} · 환산 서기: {f.gregorian_year ?? '미환산'}</div>
+              <div>월/일 원문: {f.month_text || '미상'} / {f.day_text || '미상'} · 정규화 월/일: {f.normalized_month ?? '미상'} / {f.normalized_day ?? '미상'}
+                {f.month_assumed ? ' (월 보충)' : ''}{f.day_assumed ? ' (일 보충)' : ''} · 환산 상태: {f.conversion_status}</div>
+              {f.visible ? '' : '서비스 조회 제외'}
+            </li>)}</ul> : <p>기존 DB 인물과 연결되지 않은 OCR 실행입니다.</p>}
+            <details><summary>OCR 실행 당시 생몰 후보 보기</summary>
+            <p>아래는 선택한 OCR 실행의 보존된 판독 결과입니다. 현재 DB 값과 다를 수 있습니다.</p>
             <InformationItems items={lifeItems} emptyText="본인 생몰 정보 후보가 없습니다." selectedIndex={itemIndex}
               onSelect={i => {setItemIndex(i); setInfo(-1); setChildIndex(-1);}}/>
+            </details>
           </section>}
           {candidate.spouses && <section hidden={tab !== 'spouses'}>
             <h3>배우자·혼인 OCR 후보</h3>

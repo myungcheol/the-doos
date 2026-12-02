@@ -27,7 +27,7 @@ class InformationParserTest(unittest.TestCase):
                 parsed = parse_candidate({'information_candidates':regions},'owner')
                 item = next(i for i in parsed['items'] if i.get('date'))
                 self.assertEqual(item['kind'],kind)
-                self.assertEqual(item['date']['year_number'],year)
+                self.assertEqual(item['date']['gregorian_year'],year)
                 self.assertEqual(item['date']['month'],month)
                 self.assertEqual(item['date']['day'],day)
                 self.assertEqual(''.join(i['raw'] for i in parsed['items']), ''.join(fragments))

@@ -153,14 +153,14 @@ def parse_candidate(person, owner_id, resolve_scopes=True):
         corrections = [{'raw':text[pos], 'interpreted_as':date_text[pos], 'offset':pos}
                        for pos in range(a,b) if text[pos] != date_text[pos]]
         date = {'year_text': text[match.start('year'):match.end('year')] if year else None, 'month_text': month, 'day_text': day,
-                'year_number': number(year_digits.group(1)) if year_digits else None,
                 'normalized_year_text': year, 'ocr_corrections': corrections,
                 'month': month_value, 'day': day_value, 'precision': '_'.join(parts),
                 'leap_month': True if match.group('leap') else None,
                 'calendar': calendar}
         date = normalize_date(date, era=match.group('era'), ordinal=number(match.group('ordinal')),
                               accession=bool(match.group('accession')),
-                              cycle=match.group('cycle') or match.group('cycle_only'))
+                              cycle=match.group('cycle') or match.group('cycle_only'),
+                              explicit_gregorian_year=number(year_digits.group(1)) if year_digits else None)
         emit(kind, start, end, date=date,
              warnings=warnings,
              ocr_marker_interpretation={'raw':'辛', 'interpreted_as':'卒'} if inferred_death_marker else None)
