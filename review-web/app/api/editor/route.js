@@ -22,8 +22,8 @@ async function handle(request) {
         data=await personSnapshot(db,query.get('id'));
       } else {
         const search=(query.get('q')||'').slice(0,100);
-        const {rows}=await db.query(`SELECT id,name_hanja,name_unknown,review_status FROM genealogy.persons
-          WHERE strpos(COALESCE(name_hanja,''),$1)>0 OR id::text=$1 OR $1='' ORDER BY id DESC LIMIT 100`,[search]);
+        const {rows}=await db.query(`SELECT p.id,l.label AS name_hanja,p.name_unknown,p.review_status FROM genealogy.persons p JOIN genealogy.person_labels l ON l.id=p.id
+          WHERE strpos(COALESCE(l.label,''),$1)>0 OR p.id::text=$1 OR $1='' ORDER BY p.id DESC LIMIT 100`,[search]);
         data={people:rows};
       }
     }

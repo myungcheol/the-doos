@@ -23,6 +23,7 @@
 .login-form input { padding: 8px; font: inherit; }
 .account-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .account-status small { color: #536171; }
+.candidate-number { font: bold 16px system-ui, sans-serif; fill: white; stroke: #202a36; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
 .name-target:focus { outline: none; }
 .name-target:focus-visible rect { stroke-width: 4; stroke-dasharray: 5 2; }
 .name-target[aria-pressed="true"] rect { stroke: lime; stroke-width: 3; }

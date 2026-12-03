@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {createAuthClient} from 'better-auth/react';
 const client = createAuthClient();
 
-export default function Login({ready, loginURL}) {
+export default function Login({ready, loginURL, returnTo}) {
   const [session,setSession] = useState(null), [loading,setLoading] = useState(ready);
   const [busy,setBusy] = useState(false), [error,setError] = useState('');
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Login({ready, loginURL}) {
           setError('인증 서버에 문제가 발생했습니다. 잠시 후 다시 시도하세요.');
         }
       }
-      else location.reload();
+      else window.location.replace(returnTo);
     } catch {setError('서버에 연결할 수 없습니다.');}
     finally {setBusy(false);}
   }
