@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import AccountStatus, {useReviewAccount} from './account-status';
+import OccurrenceEditor from './occurrence-editor';
 import Editor from './person-editor';
 
 const KINDS = {birth:'출생', death:'사망', burial_date:'이장·매장 날짜', burial_note:'묘소 원문',
@@ -54,6 +55,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
   const [itemIndex, setItemIndex] = useState(-1);
   const [childIndex, setChildIndex] = useState(-1);
   const [tab, setTab] = useState('life');
+  const svgRef = useRef(null);
   const viewportRef = useRef(null);
   const [viewport, setViewport] = useState({width:600, height:800});
   const [imageSize, setImageSize] = useState({width:688, height:948});
@@ -113,6 +115,12 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
 
   const record = data?.records.find(row => row.candidate_index === person);
   const candidate = person >= 0 ? data?.people.candidates[person] : null;
+  const editingArea = account.isAdmin && record && tab==='area';
+  const run = data?.runs.find(r=>r.id===data.selected);
+  const layout = editingArea ? {width:run.original_width,height:run.original_height} : data?.layout;
+  const imageVariant = editingArea ? 'original' : variant;
+  const matrix = run?.forward_matrix;
+  const originalTransform = matrix && `matrix(${matrix[0]} ${matrix[3]} ${matrix[1]} ${matrix[4]} ${matrix[2]} ${matrix[5]})`;
   const parentRelations = data?.people.parent_candidates?.relations || [];
   const parentEdge = parentRelations.find(edge => edge.child === person);
   const childEdges = parentRelations.filter(edge => edge.parent === person);
@@ -143,7 +151,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
       const result=await response.json();
       if(request!==lookup.current || refresh!==lastRefresh.current)return;
       if(!response.ok)throw Error(result.error);
-      setData(previous=>({...previous,records:result.records}));
+      setData(previous=>previous?.selected===result.selected ? {...previous,records:result.records} : previous);
       setError('');
     }catch(e){if(request===lookup.current && refresh===lastRefresh.current)setError(`현재 검수값을 불러올 수 없습니다. ${e.message}`);}
   }
@@ -158,7 +166,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
   }
   const returnTo = `/review/${page}${returnQuery.size ? '?'+returnQuery : ''}`;
   useEffect(()=>{
-    if (!account.isAdmin && tab==='edit') setTab('current');
+    if (!account.isAdmin && (tab==='edit' || tab==='area')) setTab('current');
   },[account.isAdmin,tab]);
   return <main className="review-shell">
     <header className="review-toolbar">
@@ -204,30 +212,35 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
       </div> : <>
       <div className="scan-canvas" style={{width:Math.max(viewport.width,imageSize.width*scale), height:Math.max(viewport.height,imageSize.height*scale)}}>
       <div className="scan-stage" style={{width:imageSize.width*scale, height:imageSize.height*scale}}>
-        <img key={`${page}-${data?.selected || 'original'}`} src={data && variant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
+        <img key={`${page}-${data?.selected || 'original'}-${imageVariant}`} src={data && imageVariant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
           onLoad={e => {setImageError(false);setImageSize({width:e.currentTarget.naturalWidth, height:e.currentTarget.naturalHeight});}}
           onError={()=>setImageError(true)}
           style={{display:'block', width:'100%', height:'100%'}} alt={`${page}쪽`}/>
-        {data && <svg viewBox={`0 0 ${data.layout.width} ${data.layout.height}`}
+        {data && <svg ref={svgRef} viewBox={`0 0 ${layout.width} ${layout.height}`}
           style={{position:'absolute', inset:0, width:'100%', height:'100%', pointerEvents:'none'}}>
+          {!editingArea && <>
           {bands && data.layout.bands.map((b,i) => rect(b.bbox,'red',`b${i}`))}
           {cols && data.layout.bands.flatMap((b,i) => b.columns.map((c,j) => rect(c.bbox,'blue',`c${i}-${j}`)))}
-          {data.people.candidates.map((p,i) => <g key={i} role="button" tabIndex={0}
+          {data.people.candidates.map((p,i) => {
+            const saved = data.records.find(row=>row.candidate_index===i)?.original_box;
+            const box = saved || p.name_bbox;
+            return <g key={i} transform={saved ? originalTransform : undefined} role="button" tabIndex={0}
             className="name-target" aria-label={`${p.name_text} · 단 ${p.band} · 후보 ${i+1} 선택`} aria-pressed={i === person}
             onClick={()=>selectPerson(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPerson(i);}}}
             style={{pointerEvents:'all',cursor:'pointer'}}>
-            {rect(p.name_bbox,i === person ? 'lime' : 'orange',`p${i}`)}
-            <text className="candidate-number" x={p.name_bbox[0]} y={p.name_bbox[1] >= 17 ? p.name_bbox[1]-3 : p.name_bbox[1]+14} aria-hidden="true">{i+1}</text>
-          </g>)}
+            {rect(box,i === person ? 'lime' : 'orange',`p${i}`)}
+            <text className="candidate-number" x={box[0]} y={box[1] >= 17 ? box[1]-3 : box[1]+14} aria-hidden="true">{i+1}</text>
+          </g>;})}
           {tab === 'family' && parentEdge && rect(data.people.candidates[parentEdge.parent].name_bbox,'magenta','parent')}
           {tab === 'family' && childEdges.map(edge => rect(data.people.candidates[edge.child].name_bbox,'magenta',`child${edge.child}`))}
           {candidate?.information_candidates.map((r,i) => rect(r.bbox, i === info || selectedRefs.includes(i) ? 'yellow' : '#00ffff', `info${i}`, i === info || selectedRefs.includes(i)))}
+          </>}
         </svg>}
       </div>
       </div>
       </>}
       </div>
-      <p className="scan-caption">{scanMissing ? `${page}쪽 스캔 없음` : imageError ? `${page}쪽 이미지를 불러올 수 없습니다.` : `${page}쪽 · ${variant === 'corrected' ? '보정본' : '원본'} · 이름 영역을 누르면 인물이 선택됩니다. 정보 항목은 노란색으로 강조됩니다.`}</p>
+      <p className="scan-caption">{scanMissing ? `${page}쪽 스캔 없음` : imageError ? `${page}쪽 이미지를 불러올 수 없습니다.` : `${page}쪽 · ${imageVariant === 'corrected' ? '보정본' : '원본'} · 이름 영역을 누르면 인물이 선택됩니다. 정보 항목은 노란색으로 강조됩니다.`}</p>
       </section>
       <aside className="review-panel" aria-label="인물 정보 검수">
         {error && <pre role="alert" className="review-error">{error}</pre>}
@@ -246,17 +259,20 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
           {reviewTabs.map(([key,label]) => <button key={key} aria-pressed={tab === key} onClick={() => {setTab(key); if(key==='spouses') refreshRecords();}}>{label}</button>)}
         </nav>}
         </div>
-        {candidate && <div className="person-details"><h3>{record?.name_hanja || candidate.name_text}{record?.person_id && <> <small>인물 #{record.person_id}</small></>}</h3>
+        {candidate && <div className="person-details"><h3>{record?.person_id ? record.person_label || '이름 미상' : candidate.name_text}{record?.person_id && <> <small>인물 #{record.person_id}</small></>}</h3>
           {record && <p>확정 독음: <strong>{record.confirmed_reading || '미확정'}</strong>
             {!record.confirmed_reading && record.reading_candidates?.length>0 && <> · 후보: {record.reading_candidates.join(', ')}</>}</p>}
           {account.isAdmin && record?.person_id && <div hidden={tab!=='edit'}><Editor key={`${page}-${data.selected}-${record.person_id}`} embedded personId={record.person_id} occurrenceId={record.occurrence_id} onSaved={refreshRecords} onClose={()=>setTab('current')}/></div>}
+          {editingArea && <OccurrenceEditor key={record.occurrence_id} record={record} run={run} svg={svgRef.current}
+            onSaved={async()=>{await refreshRecords();setTab('current');}} onClose={()=>setTab('current')}/>}
           {tab === 'current' && <section>
             {record ? <>
-              <p>{record.name_hanja || '이름 미상'} · {REVIEW_STATUS[record.review_status] || '인물 연결 없음'}
+              <p>{record.person_label || '이름 미상'} · {REVIEW_STATUS[record.review_status] || '인물 연결 없음'}
                 {record.visible ? '' : ' · 서비스 조회 제외'}</p>
               <p>출현 #{record.occurrence_id} · 출현 {REVIEW_STATUS[record.occurrence_status]}
                 {record.review_locked ? ' · 수동 검수값 보호 중' : ''}</p>
               <p>생몰과 배우자·혼인 탭에서도 저장된 DB 값을 확인할 수 있습니다.</p>
+              {account.isAdmin && <p><button onClick={()=>{setImageError(false);setTab('area');}}>스캔 영역·인물 연결 편집</button></p>}
               <h4>이 인물의 부가 정보</h4>
               {account.isAdmin && record.person_id && <p><button onClick={()=>setTab('edit')}>선택한 인물 편집</button></p>}
               {record.facts.length ? <ul>{record.facts.map(f => <li key={f.id}>

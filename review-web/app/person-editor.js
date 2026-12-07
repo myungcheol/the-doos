@@ -65,7 +65,7 @@ export default function Editor({personId, occurrenceId, onSaved, onClose, embedd
       <select aria-label="편집할 인물" value={data?.person.id||''} onChange={e=>{if(e.target.value)load(e.target.value);}}><option value="">인물 선택</option>{people.map(p=><option key={p.id} value={p.id}>#{p.id} {p.name_hanja||'이름 미상'} · {p.review_status}</option>)}</select></>}
       {data && <button onClick={()=>load(data.person.id)}>저장값 다시 불러오기 (입력 초기화)</button>}
       <label>변경 메모 (선택)<input placeholder="예: 스캔 대조 후 독음 확정" value={reason} onChange={e=>setReason(e.target.value)} maxLength={2000}/></label>
-      {!embedded && <details><summary>독립 인물 추가</summary><p>스캔 영역 연결은 T025에서 제공합니다.</p><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),unknown=f.get('unknown')==='on';submit({action:'createPerson',patch:{name_hanja:unknown?null:f.get('name').trim(),name_unknown:unknown}});}}>
+      {!embedded && <details><summary>독립 인물 추가</summary><p>등록 후 스캔의 이름을 선택하고 ‘스캔 영역·인물 연결 편집’에서 이 인물에 연결하세요.</p><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),unknown=f.get('unknown')==='on';submit({action:'createPerson',patch:{name_hanja:unknown?null:f.get('name').trim(),name_unknown:unknown}});}}>
         <label>한자 이름<input name="name"/></label><label><input type="checkbox" name="unknown"/>이름 미상</label><button>인물 추가</button></form></details>}
       {data && <div key={data.version}>
         <h3>{data.person.name_hanja||'이름 미상'} (#{data.person.id}) · {data.readings.find(r=>r.status==='confirmed'&&r.name_hanja_snapshot===data.person.name_hanja)?.reading||'확정 독음 없음'}</h3>

@@ -1,6 +1,7 @@
 import {getAuth,authReady} from '../../../lib/auth';
 import {authorize} from '../../../lib/authorization.mjs';
 import {reviewDB} from '../../../lib/review-db';
+import {saveOccurrence} from '../../../lib/occurrence-editor.mjs';
 import {editPerson,personSnapshot} from '../../../lib/person-editor.mjs';
 
 async function handle(request) {
@@ -14,7 +15,7 @@ async function handle(request) {
       const text=await request.text();
       if(text.length>50000) return Response.json({error:'요청이 너무 큽니다.'},{status:413});
       let body;try {body=JSON.parse(text);} catch {return Response.json({error:'잘못된 요청입니다.'},{status:400});}
-      data=await editPerson(db,body,result.user.id);
+      data=body?.action==='saveOccurrence' ? await saveOccurrence(db,body,result.user.id) : await editPerson(db,body,result.user.id);
     } else {
       const query=new URL(request.url).searchParams;
       if(query.has('id')) {

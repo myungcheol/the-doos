@@ -3,6 +3,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import pg from 'pg';
 import {databaseConfig} from '../lib/review-db.js';
+import {saveOccurrence} from '../lib/occurrence-editor.mjs';
 import {reviewRecords} from '../lib/review-records.mjs';
 
 const name = 'review_read_test_' + randomUUID().replaceAll('-','');
@@ -58,6 +59,24 @@ try {
   rows = await reviewRecords(db,first);
   assert.equal(rows[0].visible,false);
   assert.equal(rows[0].facts.every(f=>!f.visible),true);
+  // The old lineage decision keeps its original evidence when this occurrence moves.
+  const {rows:[edge]}=await db.query(`INSERT INTO genealogy.parent_child
+    (parent_id,child_id,parent_occurrence_id,child_occurrence_id,method)
+    VALUES($1,$2,$3,$4,'fixture') RETURNING id`,[occ.person_id,homonym.id,occ.id,other.id]);
+  const edit={importId:first,occurrenceId:occ.id,version:rows[0].occurrence_version,personId:homonym.id,box:[0,0,688,948]};
+  for (const box of [[-1,0,5,10],[0,0,689,1],[0,0,1,949],[2,0,2,5],[0,5,1,4]]) {
+    await assert.rejects(saveOccurrence(db,{...edit,box},'test'),e=>e.status===400);
+  }
+  await assert.rejects(saveOccurrence(db,{...edit,importId:changed},'test'),e=>e.status===404);
+  await saveOccurrence(db,edit,'test');
+  await assert.rejects(saveOccurrence(db,edit,'test'),e=>e.status===409);
+  const [linked]=await reviewRecords(db,equivalent);
+  assert.equal(linked.person_id,homonym.id);
+  assert.deepEqual(linked.original_box,edit.box);
+  assert.deepEqual(linked.facts,[]);
+  assert.equal((await db.query('SELECT parent_id FROM genealogy.parent_child WHERE id=$1',[edge.id])).rows[0].parent_id,occ.person_id);
+  assert.equal((await db.query("SELECT actor FROM genealogy.review_history WHERE table_name='person_occurrences' AND record_id=$1 ORDER BY id DESC LIMIT 1",[occ.id])).rows[0].actor,'test');
+  console.log('PASS: original bounds, relink with lineage evidence, equivalent run, audit and conflict');
   console.log('PASS: homonyms, occurrences, current values, rejected facts, spouse ownership, separate runs, exclusions');
 } finally {
   if(db) await db.end();

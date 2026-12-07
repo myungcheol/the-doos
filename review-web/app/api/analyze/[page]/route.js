@@ -15,9 +15,10 @@ export async function GET(req, {params}) {
   try {
     const db = reviewDB();
     const {rows:runs} = await db.query(`SELECT i.id, i.run_id, i.status,
-      im.variant, im.width, im.height, im.sha256, im.rotation_degrees, r.finished_at
+      im.variant, im.width, im.height, im.sha256, im.rotation_degrees, im.forward_matrix, original.width AS original_width, original.height AS original_height, r.finished_at
       FROM genealogy.pages p JOIN genealogy.page_imports i ON i.page_id=p.id
       JOIN genealogy.ocr_runs r ON r.id=i.run_id JOIN genealogy.page_images im ON im.id=r.image_id
+      JOIN genealogy.page_images original ON original.id=COALESCE(im.original_image_id,im.id)
       WHERE p.section='genealogy' AND p.page_key=$1 ORDER BY i.id DESC`, [page]);
     if (!runs.length) return Response.json({error:`${page}쪽은 아직 적재되지 않았습니다.`}, {status:404});
     const selected = requested ? runs.find(row => row.id === requested) : runs[0];

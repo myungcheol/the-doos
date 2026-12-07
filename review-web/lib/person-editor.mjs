@@ -32,6 +32,7 @@ export async function personSnapshot(db,id) {
   const {rows:history}=await db.query(`SELECT id,table_name,record_id,operation,actor,reason,changed_at,before_value,after_value FROM genealogy.review_history
     WHERE (table_name IN ('persons','person_exclusions') AND record_id=$1)
     OR (table_name IN ('person_facts','fact_exclusions') AND record_id=ANY($2::bigint[]))
+    OR (table_name='person_occurrences' AND (after_value->>'person_id'=$1::bigint::text OR before_value->>'person_id'=$1::bigint::text))
     OR (table_name='person_readings' AND record_id=ANY($3::bigint[]))
     OR (table_name='marriages' AND record_id=ANY($4::bigint[]))
     OR (table_name='parent_child' AND record_id=ANY($5::bigint[])) ORDER BY id DESC LIMIT 50`,

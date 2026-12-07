@@ -1,6 +1,7 @@
 export async function reviewRecords(db, importId) {
   const {rows} = await db.query(`SELECT m.candidate_index, p.id AS person_id, o.id AS occurrence_id,
-    p.name_hanja, p.review_status, p.review_locked, o.review_status AS occurrence_status,
+    ARRAY[o.left_px,o.top_px,o.right_px,o.bottom_px] AS original_box,o.xmin::text AS occurrence_version,
+    p.name_hanja, display.label AS person_label, p.review_status, p.review_locked, o.review_status AS occurrence_status,
     (SELECT r.reading FROM genealogy.person_readings r WHERE r.person_id=p.id
       AND r.status='confirmed' AND r.name_hanja_snapshot=p.name_hanja LIMIT 1) AS confirmed_reading,
     COALESCE((SELECT jsonb_agg(DISTINCT r.reading) FROM genealogy.person_readings r
@@ -35,8 +36,8 @@ export async function reviewRecords(db, importId) {
       'visible',EXISTS(SELECT FROM genealogy.current_facts v WHERE v.id=f.id),
       'explanation',COALESCE(f.explanation_manual,f.explanation_automatic)) ORDER BY f.id)
       FROM genealogy.person_facts f LEFT JOIN genealogy.person_labels s ON s.id=f.subject_person_id
-      WHERE f.occurrence_id=o.id OR (f.origin='manual' AND f.occurrence_id IS NULL AND f.recorded_person_id=p.id)), '[]') AS facts
+      WHERE f.recorded_person_id=p.id AND (f.occurrence_id=o.id OR (f.origin='manual' AND f.occurrence_id IS NULL))), '[]') AS facts
     FROM genealogy.import_occurrences m JOIN genealogy.person_occurrences o ON o.id=m.occurrence_id
-    LEFT JOIN genealogy.persons p ON p.id=o.person_id WHERE m.import_id=$1 ORDER BY m.candidate_index`, [importId]);
+    LEFT JOIN genealogy.persons p ON p.id=o.person_id LEFT JOIN genealogy.person_labels display ON display.id=p.id WHERE m.import_id=$1 ORDER BY m.candidate_index`, [importId]);
   return rows;
 }

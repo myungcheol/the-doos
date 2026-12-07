@@ -168,3 +168,11 @@ WHERE f.id=15;
 ```
 
 자동 검증은 A–B/A–C, 첩·이름 미상·지위 미상, 정방향/역방향 중복 적재, 이름 수정 후 원문·생몰 소속, 검수 지위 보존, 배우자 삭제/혼인 거절 후 재적재, 모순된 근거·자기 혼인 거부, 변경 이력과 롤백·재적용을 포함한다.
+
+## 스캔 영역과 인물 연결 (T025)
+
+014는 기존 계보 판정이 인용한 스캔 위치를 보존하면서 그 위치의 현재 인물을 정정할 수 있게 한다. 새 근거나 근거 변경을 저장할 때는 위치가 해당 인물에 속하는지 검사한다. 014를 되돌리려면 기존 계보 근거의 인물과 현재 출현 소속이 먼저 일치해야 한다.
+
+```sh
+docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migrations/014_occurrence_relink.up.sql
+```
