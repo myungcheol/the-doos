@@ -1,0 +1,90 @@
+/* Shared masthead, reading surfaces and controls for the genealogy archive. */
+:root {
+  --paper: #faf8f2;
+  --panel: #fffdf8;
+  --ink: #282d29;
+  --muted: #5b6159;
+  --rule: #cecfc4;
+  --pine: #274b40;
+  --seal: #904933;
+  --reading-desk: #dbdcd2;
+  --book-type: 'Nanum Myeongjo', 'Noto Serif CJK KR', 'Batang', serif;
+}
+body { color: var(--ink); background: var(--paper); }
+.archive-header {
+  display: flex; flex: none; align-items: stretch; gap: clamp(24px, 5vw, 80px);
+  padding: 0 clamp(16px, 3vw, 48px); min-height: 66px;
+  background: var(--pine); color: #faf8ef; border-bottom: 3px solid #b7a98c;
+}
+.archive-brand {
+  display: inline-flex; gap: .65em; align-items: center; color: inherit;
+  text-decoration: none; white-space: nowrap; font: 600 clamp(19px, 2vw, 25px)/1.25 var(--book-type);
+}
+.archive-seal {
+  display: grid; place-items: center; width: 1.38em; height: 1.38em; font-weight: 400;
+  border: 1px solid #d8cfb9; color: #faf3df; line-height: 1;
+}
+.archive-navigation { display: flex; gap: clamp(14px, 2.5vw, 38px); }
+.archive-navigation a {
+  display: inline-flex; align-items: center; text-decoration: none; color: #dee7df;
+  padding: 3px 2px 0; border-bottom: 3px solid transparent; font-size: 15px;
+}
+.archive-navigation a[aria-current=page] { color: white; border-color: #e4ce9b; font-weight: 650; }
+.archive-header .account-status { margin-left: auto; align-self: center; color: #e5e9df; }
+.archive-header .account-status a, .archive-header .account-status button {
+  color: inherit; text-decoration: none; font-size: 13px; background: transparent;
+  border: 1px solid #87998b; border-radius: 3px; padding: 6px 10px;
+}
+.archive-header a:hover { color: white; text-decoration: underline; text-underline-offset: 4px; }
+.archive-header :focus-visible { outline: 2px solid #efd79f; outline-offset: 2px; }
+.book-toolbar, .review-toolbar {
+  gap: 12px 24px; border-bottom: 1px solid var(--rule); background: var(--paper);
+  padding: 10px clamp(16px, 3vw, 48px); min-height: 56px;
+}
+.book-toolbar h1, .review-toolbar h1 {
+  margin: 0; font: 600 19px/1.45 var(--book-type); color: var(--pine);
+}
+.book-toolbar nav strong, .book-toolbar input, .book-zoom output, .book-footer { font-variant-numeric: tabular-nums; }
+.book-toolbar nav a, .archive-statistics a { color: var(--pine); text-underline-offset: 4px; }
+.book-toolbar form { padding-left: 20px; border-left: 1px solid var(--rule); }
+.book-zoom { margin-left: auto; }
+.book-zoom button, .zoom-controls button, .book-toolbar form button, .toolbar-controls button,
+.detail-tabs button, .editor-panel button { border-color: var(--rule); background: var(--panel); border-radius: 3px; }
+.book-toolbar input, .book-toolbar select, .review-shell select, .review-shell input:not([type=range]):not([type=checkbox]) {
+  color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 3px;
+}
+.book-reader, .scan-panel, .book-pages { background: var(--reading-desk); }
+.book-pages {
+  container-type: size; justify-content: flex-start; align-items: flex-start;
+  overscroll-behavior: contain; padding: clamp(8px, 2vh, 22px);
+}
+.book-pages img { margin: auto; height: auto; }
+.book-missing { margin: auto; border-top: 2px solid var(--seal); background: var(--paper); }
+.book-footer { background: var(--paper); color: var(--muted); border-top: 1px solid var(--rule); font-size: 13px; }
+.pan-surface img { user-select: none; -webkit-user-drag: none; cursor: grab; }
+.pan-surface[data-dragging], .pan-surface[data-dragging] * { cursor: grabbing !important; user-select: none; }
+.review-panel, .person-picker { background: var(--panel); border-color: var(--rule); }
+.person-picker h2, .person-details h3 { color: var(--pine); font-family: var(--book-type); }
+.detail-tabs button[aria-pressed=true] { background: var(--pine); color: white; border-color: var(--pine); }
+.archive-statistics { max-width: 760px; margin: clamp(24px,6vw,80px) auto; padding: 0 20px; }
+.archive-statistics h1, .account-page h1 { font-family: var(--book-type); color: var(--pine); }
+.archive-statistics table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--pine); }
+.archive-statistics th, .archive-statistics td { text-align: left; padding: 14px 8px; border-bottom: 1px solid var(--rule); }
+.archive-statistics thead { color: var(--muted); }
+.archive-statistics td a { display: inline-block; margin-right: 10px; }
+.account-page { background: var(--panel); border-top: 3px solid var(--pine); }
+.account-page a { color: var(--pine); }
+@media (max-width: 760px) {
+  .archive-header { flex-wrap: wrap; gap: 0 12px; padding: 8px 12px 0; }
+  .archive-navigation { order: 2; width: 100%; gap: 24px; }
+  .archive-navigation a { min-height: 35px; }
+  .archive-header .account-status { gap: 4px; }
+  .archive-header .account-status span:not([role=alert]) { position: absolute; clip-path: inset(50%); }
+  .book-toolbar, .review-toolbar { gap: 6px 12px; padding: 8px 12px; min-height: auto; }
+  .book-toolbar form { border: 0; padding: 0; }
+  .book-toolbar h1 { font-size: 16px; }
+  .book-toolbar nav { order: 3; width: 100%; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 6px; }
+  .book-zoom { gap: 4px; }
+  .book-zoom button { padding: 5px 7px; }
+  .archive-header .account-status button,.archive-header .account-status a { padding: 4px 6px; }
+}

@@ -19,10 +19,9 @@ export async function reviewRecords(db, importId) {
       WHERE p.id IN (m.person_id,m.spouse_id)), '[]') AS spouses,
     ARRAY(SELECT concat(CASE WHEN e.parent_id=p.id THEN '자녀 ' ELSE '부모 ' END,
       COALESCE(other.name_hanja,'이름 미상'),' (#',other.id,')')
-      FROM genealogy.parent_child e JOIN genealogy.current_persons other
+      FROM genealogy.traversable_parent_child e JOIN genealogy.persons other
       ON other.id=CASE WHEN e.parent_id=p.id THEN e.child_id ELSE e.parent_id END
-      WHERE p.id IN (e.parent_id,e.child_id) AND e.review_status<>'rejected' AND e.in_lineage
-      AND EXISTS (SELECT FROM genealogy.current_persons current_person WHERE current_person.id=p.id)
+      WHERE p.id IN (e.parent_id,e.child_id)
       ORDER BY e.id) AS family,
     EXISTS(SELECT FROM genealogy.current_persons v WHERE v.id=p.id) AS visible,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id::text,'raw',f.raw_text,

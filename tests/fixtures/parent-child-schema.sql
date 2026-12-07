@@ -18,7 +18,7 @@ INSERT INTO genealogy.parent_child
 SELECT p.id,c.id,p.occurrence,c.occurrence,'fixture',v.kind,v.traverse,v.status
 FROM (VALUES ('A','C','unspecified',true,'confirmed'), ('A','D','unspecified',true,'pending'),
              ('D','E','adoptive',true,'confirmed'), ('F','E','birth',false,'confirmed'),
-             ('C','G','unspecified',true,'rejected')) v(parent,child,kind,traverse,status)
+             ('C','G','unspecified',true,'rejected'), ('D','G','unspecified',false,'pending')) v(parent,child,kind,traverse,status)
 JOIN family p ON p.label=v.parent JOIN family c ON c.label=v.child;
 
 DO $$
@@ -32,7 +32,9 @@ BEGIN
     IF (SELECT array_agg(f.label ORDER BY f.label) FROM genealogy.children_of(a.id) edge
         JOIN family f ON f.id=edge.person_id) IS DISTINCT FROM ARRAY['C','D']
        OR (SELECT array_agg(person_id) FROM genealogy.children_of(d.id)) IS DISTINCT FROM ARRAY[e.id]
-       OR (SELECT array_agg(person_id) FROM genealogy.parents_of(e.id)) IS DISTINCT FROM ARRAY[d.id]
+       OR (SELECT array_agg(f.label ORDER BY f.label) FROM genealogy.parents_of(e.id) edge
+           JOIN family f ON f.id=edge.person_id) IS DISTINCT FROM ARRAY['D','F']
+       OR NOT EXISTS (SELECT FROM genealogy.children_of((SELECT id FROM family WHERE label='F')) WHERE person_id=e.id)
        OR (SELECT review_status FROM genealogy.parents_of(d.id)) IS DISTINCT FROM 'pending'
        OR EXISTS (SELECT FROM genealogy.parents_of(g.id))
        OR EXISTS (SELECT FROM genealogy.parents_of(a.id)) THEN
@@ -53,7 +55,7 @@ BEGIN
     BEGIN
         UPDATE genealogy.parent_child SET parent_id=e.id,parent_occurrence_id=e.occurrence,
             child_id=a.id,child_occurrence_id=a.occurrence,review_status='confirmed'
-            WHERE child_id=g.id;
+            WHERE parent_id=c.id AND child_id=g.id;
         RAISE EXCEPTION 'accepted cycle on review';
     EXCEPTION WHEN check_violation THEN NULL;
     END;

@@ -105,7 +105,7 @@ SELECT * FROM genealogy.children_of(42);
 SELECT * FROM genealogy.parents_of(42);
 ```
 
-`relation_type`은 족보에 명시된 친생·입양·구분 미상이다. 탐색에는 `in_lineage=true`인 미검수 또는 확정 관계를 사용한다. 거절 관계는 보존하며 탐색에서 제외한다. 자기 참조와 거절되지 않은 관계 사이의 순환을 DB에서 거부한다. `lineage_write_guard` 한 행으로 관계 추가·수정 트랜잭션을 직렬화해 동시 입력에도 순환 검사가 순서대로 이루어지게 한다.
+`relation_type`은 족보에 명시된 친생·입양·구분 미상이다. 015부터 확정 관계는 양방향 탐색에 자동 포함되고 미검수 관계만 `in_lineage` 설정을 따른다. 거절 관계는 보존하며 탐색에서 제외한다. 자기 참조와 거절되지 않은 관계 사이의 순환을 DB에서 거부한다. `lineage_write_guard` 한 행으로 관계 추가·수정 트랜잭션을 직렬화해 동시 입력에도 순환 검사가 순서대로 이루어지게 한다.
 
 ## T018 수정·삭제와 현재값
 
@@ -175,4 +175,12 @@ WHERE f.id=15;
 
 ```sh
 docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migrations/014_occurrence_relink.up.sql
+```
+
+## 영역 OCR
+
+016은 검수자가 선택한 이미지 좌표, 원본·보정본 구분, 적재·출현·인물 연결, 1배·2배 판독문과 신뢰도, 작업자 및 생성 시각을 `region_ocr_results`에 저장한다. 인물을 선택하지 않고 읽은 영역도 해당 쪽에 남는다. 같은 대상·영역·판독 결과는 기존 기록을 사용한다.
+
+```sh
+docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migrations/016_region_ocr.up.sql
 ```

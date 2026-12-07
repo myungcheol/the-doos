@@ -2,9 +2,12 @@
 import {useEffect, useRef, useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import AccountStatus, {useReviewAccount} from './account-status';
+import ArchiveHeader from './archive-header';
+import useScanPan from './use-scan-pan';
+import {useReviewAccount} from './account-status';
 import OccurrenceEditor from './occurrence-editor';
 import Editor from './person-editor';
+import RegionOCR from './region-ocr';
 
 const KINDS = {birth:'출생', death:'사망', burial_date:'이장·매장 날짜', burial_note:'묘소 원문',
   office:'관직', education:'학력·과거', general_information:'일반 부가 정보', unclassified:'미분류 원문', spouse_information:'배우자 정보', ambiguous_event:'사건 종류 불확실', date_unspecified:'날짜 (생몰 표지 미확인)'};
@@ -46,6 +49,7 @@ function InformationItems({items, emptyText, selectedIndex, onSelect}) {
 
 export default function ScanReview({page, importId, referenceCandidate,initialTab}) {
   const account = useReviewAccount();
+  const pan = useScanPan();
   const router = useRouter();
   const [pages, setPages] = useState([]);
   const [data, setData] = useState(null), [error, setError] = useState('');
@@ -54,24 +58,32 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
   const [cols, setCols] = useState(false), [variant, setVariant] = useState('original');
   const [itemIndex, setItemIndex] = useState(-1);
   const [childIndex, setChildIndex] = useState(-1);
+  const [editFamilyOverlay,setEditFamilyOverlay] = useState(false);
   const [tab, setTab] = useState('life');
   const svgRef = useRef(null);
-  const viewportRef = useRef(null);
-  const [viewport, setViewport] = useState({width:600, height:800});
+  const [regionHistory,setRegionHistory] = useState([]);
+  const [regionId,setRegionId] = useState(null);
+  const [historyError,setHistoryError] = useState('');
+  useEffect(()=>{
+    setRegionHistory([]); setRegionId(null); setHistoryError('');
+    if (!account.isAdmin) return;
+    const controller = new AbortController();
+    fetch('/api/region-ocr/'+page,{signal:controller.signal}).then(async response=>{
+      const rows=await response.json();
+      if (!response.ok) throw Error(rows.error);
+      if (!controller.signal.aborted) setRegionHistory(previous=>[
+        ...previous.filter(p=>!rows.some(r=>r.id===p.id)),...rows
+      ]);
+    }).catch(e=>{if(!controller.signal.aborted)setHistoryError(e.message);});
+    return ()=>controller.abort();
+  },[page,account.isAdmin]);
+  const [stage,setStage] = useState(null);
   const [imageSize, setImageSize] = useState({width:688, height:948});
   const [zoom, setZoom] = useState(1);
   const [referencePages, setReferencePages] = useState({});
   const [imageError,setImageError] = useState(false), [pageInput,setPageInput] = useState(page);
   const [scanMissing,setScanMissing] = useState(false);
   useEffect(() => { fetch('/api/pages').then(r => {if(!r.ok) throw Error('쪽 목록을 불러올 수 없습니다.');return r.json();}).then(setPages).catch(e=>setError(e.message)); }, []);
-  useEffect(() => {
-    const observer = new ResizeObserver(entries => {
-      const {width, height} = entries[0].contentRect;
-      setViewport({width, height});
-    });
-    observer.observe(viewportRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   const lookup = useRef(0);
   async function loadPage() {
@@ -113,17 +125,31 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
       fill={selected ? 'rgba(255,255,0,0.25)' : 'none'} stroke={stroke} strokeWidth={selected ? 3 : 2} />;
   }
 
-  const record = data?.records.find(row => row.candidate_index === person);
+  const recordsByIndex = new Map(data?.records.map(row=>[row.candidate_index,row]));
+  const record = recordsByIndex.get(person);
+  function personNumber(index) {
+    const id = recordsByIndex.get(index)?.person_id;
+    return id ? '#'+id : '미연결';
+  }
   const candidate = person >= 0 ? data?.people.candidates[person] : null;
   const editingArea = account.isAdmin && record && tab==='area';
   const run = data?.runs.find(r=>r.id===data.selected);
   const layout = editingArea ? {width:run.original_width,height:run.original_height} : data?.layout;
   const imageVariant = editingArea ? 'original' : variant;
+  const regionKey = JSON.stringify([page, data?.selected, imageVariant, record?.occurrence_id, record?.person_id]);
+  const corrected = imageVariant==='corrected' ? run?.sha256 : null;
+  const scopedHistory = regionHistory.filter(r=>r.page_key===page && r.corrected_hash===corrected &&
+    (r.import_id==null || r.import_id===data?.selected) && r.occurrence_id===(record?.occurrence_id ?? null) &&
+    r.person_id===(record?.person_id ?? null));
+  const savedRegion = scopedHistory.find(r=>r.id===regionId) || scopedHistory[0];
   const matrix = run?.forward_matrix;
   const originalTransform = matrix && `matrix(${matrix[0]} ${matrix[3]} ${matrix[1]} ${matrix[4]} ${matrix[2]} ${matrix[5]})`;
   const parentRelations = data?.people.parent_candidates?.relations || [];
   const parentEdge = parentRelations.find(edge => edge.child === person);
   const childEdges = parentRelations.filter(edge => edge.parent === person);
+  const showFamily = tab==='family' || (account.isAdmin && tab==='edit' && editFamilyOverlay);
+  const familyIndices = new Set(childEdges.map(edge=>edge.child));
+  if (parentEdge) familyIndices.add(parentEdge.parent);
   const unresolvedParent = data?.people.parent_candidates?.unresolved.find(entry => entry.child === person);
   const crossPageReferences = (data?.people.page_references || []).filter(reference => reference.person === person);
   const bareName = value => value.replace(/^[子女女]/,'').replace(/□/g,'');
@@ -137,8 +163,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
   const indexedInformation = candidate?.information?.items.map((item, index) => ({item, index})) || [];
   const lifeItems = indexedInformation.filter(({item}) => LIFE_KINDS.has(item.kind));
   const generalItems = indexedInformation.filter(({item}) => item.kind !== 'spouse_information' && !LIFE_KINDS.has(item.kind));
-  const fitScale = Math.max(.01, Math.min(viewport.width/imageSize.width, viewport.height/imageSize.height));
-  const scale = fitScale * zoom;
+  const imageRatio = imageSize.width / imageSize.height;
   function selectPerson(index) {
     setPerson(index);setInfo(-1);setItemIndex(-1);setChildIndex(-1);setTab('current');
   }
@@ -169,9 +194,9 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
     if (!account.isAdmin && (tab==='edit' || tab==='area')) setTab('current');
   },[account.isAdmin,tab]);
   return <main className="review-shell">
+    <ArchiveHeader active="review" account={account} returnTo={returnTo} page={page}/>
     <header className="review-toolbar">
     <h1>족보 인물 후보 검수</h1>
-    <AccountStatus account={account} returnTo={returnTo}/>
     <div className="toolbar-controls">
     <select aria-label="스캔 쪽" disabled={loading} value={page} onChange={e => router.push(`/review/${e.target.value}`)}>
       {!pages.includes(page) && <option value={page}>{page}</option>}
@@ -205,14 +230,14 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
       </select>
     </label>}
     </div>
-      <div className="scan-viewport" ref={viewportRef}>
+      <div className="scan-frame">
+      <div className="scan-viewport pan-surface" {...pan}>
       {scanMissing || imageError ? <div className="scan-placeholder" role="status">
         <h2>{scanMissing ? `${page}쪽 스캔 없음` : `${page}쪽 이미지를 불러올 수 없습니다`}</h2>
         <p>{scanMissing ? '이 쪽은 스캔 파일이 없습니다. 다른 쪽을 선택해 주세요.' : '다시 조회하거나 다른 쪽을 선택해 주세요.'}</p>
-      </div> : <>
-      <div className="scan-canvas" style={{width:Math.max(viewport.width,imageSize.width*scale), height:Math.max(viewport.height,imageSize.height*scale)}}>
-      <div className="scan-stage" style={{width:imageSize.width*scale, height:imageSize.height*scale}}>
-        <img key={`${page}-${data?.selected || 'original'}-${imageVariant}`} src={data && imageVariant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
+      </div> : <div className="scan-canvas">
+      <div ref={setStage} className="scan-stage" style={{width:`min(${zoom * 100}cqw, ${zoom * 100 * imageRatio}cqh)`, aspectRatio:imageRatio}}>
+        <img draggable={false} key={`${page}-${data?.selected || 'original'}-${imageVariant}`} src={data && imageVariant === 'corrected' && data.correctedUrl ? data.correctedUrl : `/api/image/${page}`}
           onLoad={e => {setImageError(false);setImageSize({width:e.currentTarget.naturalWidth, height:e.currentTarget.naturalHeight});}}
           onError={()=>setImageError(true)}
           style={{display:'block', width:'100%', height:'100%'}} alt={`${page}쪽`}/>
@@ -222,27 +247,38 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
           {bands && data.layout.bands.map((b,i) => rect(b.bbox,'red',`b${i}`))}
           {cols && data.layout.bands.flatMap((b,i) => b.columns.map((c,j) => rect(c.bbox,'blue',`c${i}-${j}`)))}
           {data.people.candidates.map((p,i) => {
-            const saved = data.records.find(row=>row.candidate_index===i)?.original_box;
+            const saved = recordsByIndex.get(i)?.original_box;
             const box = saved || p.name_bbox;
             return <g key={i} transform={saved ? originalTransform : undefined} role="button" tabIndex={0}
-            className="name-target" aria-label={`${p.name_text} · 단 ${p.band} · 후보 ${i+1} 선택`} aria-pressed={i === person}
+            className="name-target" aria-label={`${p.name_text} · 단 ${p.band} · ${personNumber(i)} 선택`} aria-pressed={i === person}
             onClick={()=>selectPerson(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPerson(i);}}}
             style={{pointerEvents:'all',cursor:'pointer'}}>
-            {rect(box,i === person ? 'lime' : 'orange',`p${i}`)}
-            <text className="candidate-number" x={box[0]} y={box[1] >= 17 ? box[1]-3 : box[1]+14} aria-hidden="true">{i+1}</text>
+            {rect(box,showFamily && familyIndices.has(i) ? 'magenta' : i === person ? 'lime' : 'orange',`p${i}`)}
+            <text className="candidate-number" x={box[0]} y={box[1] >= 17 ? box[1]-3 : box[1]+14} aria-hidden="true">{personNumber(i)}</text>
           </g>;})}
-          {tab === 'family' && parentEdge && rect(data.people.candidates[parentEdge.parent].name_bbox,'magenta','parent')}
-          {tab === 'family' && childEdges.map(edge => rect(data.people.candidates[edge.child].name_bbox,'magenta',`child${edge.child}`))}
           {candidate?.information_candidates.map((r,i) => rect(r.bbox, i === info || selectedRefs.includes(i) ? 'yellow' : '#00ffff', `info${i}`, i === info || selectedRefs.includes(i)))}
           </>}
         </svg>}
       </div>
+      </div>}
       </div>
-      </>}
       </div>
       <p className="scan-caption">{scanMissing ? `${page}쪽 스캔 없음` : imageError ? `${page}쪽 이미지를 불러올 수 없습니다.` : `${page}쪽 · ${imageVariant === 'corrected' ? '보정본' : '원본'} · 이름 영역을 누르면 인물이 선택됩니다. 정보 항목은 노란색으로 강조됩니다.`}</p>
       </section>
       <aside className="review-panel" aria-label="인물 정보 검수">
+        {account.isAdmin && historyError && <p role="alert">{historyError}</p>}
+        {account.isAdmin && savedRegion && <label className="region-ocr">저장된 영역 OCR
+          <select value={savedRegion.id} onChange={e=>setRegionId(e.target.value)}>
+            {scopedHistory.map(r=><option key={r.id} value={r.id}>#{r.id} · {r.box.join(', ')} · {r.readings.flatMap(v=>v.lines.map(l=>l.text)).join(' / ') || '감지된 글자 없음'}</option>)}
+          </select>
+        </label>}
+        {account.isAdmin && stage && !editingArea && !imageError && !scanMissing && !loading &&
+          <RegionOCR key={regionKey}
+            personLabel={record?.person_id && `${record.person_label || '이름 미상'} (#${record.person_id})`}
+            importId={data?.selected} record={record} savedRegion={savedRegion}
+            onRecognized={row=>{setRegionHistory(prev=>[row,...prev.filter(r=>r.id!==row.id)]);setRegionId(row.id);}}
+            onEdit={()=>setTab('edit')} stage={stage} page={page}
+            corrected={corrected}/>}
         {error && <pre role="alert" className="review-error">{error}</pre>}
         {!data && !error && <p className="empty-state">{loading ? '저장된 OCR 결과를 불러오는 중입니다.' : '쪽을 선택하세요.'}</p>}
         {data && <>
@@ -252,7 +288,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
         <p>현재 선택: OCR 실행 #{data.runs.find(r=>r.id===data.selected)?.run_id} · {IMPORT_STATUS[data.runs.find(r=>r.id===data.selected)?.status]}</p>
         <select aria-label="검수할 인물" value={person} onChange={e => selectPerson(Number(e.target.value))}>
           <option value={-1}>인물을 선택하세요</option>
-          {data.people.candidates.map((p,i) => <option key={i} value={i}>{i+1}. {p.name_text} (단 {p.band})</option>)}
+          {data.people.candidates.map((p,i) => <option key={i} value={i}>{personNumber(i)} {p.name_text} (단 {p.band})</option>)}
         </select>
         <p>주황: 이름 · 초록: 선택 인물 · 청록: 정보 · 노랑: 선택 정보</p>
         {candidate && <nav className="detail-tabs" aria-label="검수 정보 종류">
@@ -262,7 +298,7 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
         {candidate && <div className="person-details"><h3>{record?.person_id ? record.person_label || '이름 미상' : candidate.name_text}{record?.person_id && <> <small>인물 #{record.person_id}</small></>}</h3>
           {record && <p>확정 독음: <strong>{record.confirmed_reading || '미확정'}</strong>
             {!record.confirmed_reading && record.reading_candidates?.length>0 && <> · 후보: {record.reading_candidates.join(', ')}</>}</p>}
-          {account.isAdmin && record?.person_id && <div hidden={tab!=='edit'}><Editor key={`${page}-${data.selected}-${record.person_id}`} embedded personId={record.person_id} occurrenceId={record.occurrence_id} onSaved={refreshRecords} onClose={()=>setTab('current')}/></div>}
+          {account.isAdmin && record?.person_id && <div hidden={tab!=='edit'}><Editor key={regionKey} regionReadings={savedRegion?.readings.filter(r=>r.lines.length)} marker={candidate.marker} embedded onFamilyOverlayChange={setEditFamilyOverlay} familyCandidateCount={familyIndices.size} personId={record.person_id} occurrenceId={record.occurrence_id} onSaved={refreshRecords} onClose={()=>setTab('current')}/></div>}
           {editingArea && <OccurrenceEditor key={record.occurrence_id} record={record} run={run} svg={svgRef.current}
             onSaved={async()=>{await refreshRecords();setTab('current');}} onClose={()=>setTab('current')}/>}
           {tab === 'current' && <section>

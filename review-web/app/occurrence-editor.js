@@ -62,7 +62,7 @@ export default function OccurrenceEditor({record,run,svg,onSaved,onClose}) {
   return <section className="editor-panel">
     <h3>스캔 영역·인물 연결 편집</h3>
     <p>원본에서 상자를 끌어 이동하고 오른쪽 아래 손잡이로 크기를 바꾸세요. 좌표는 원본 픽셀 기준입니다 ({width} × {height}).</p>
-    {svg && valid && createPortal(<g style={{pointerEvents:'all',touchAction:'none'}} onPointerMove={move}
+    {svg && valid && createPortal(<g data-area-editor="" style={{pointerEvents:'all',touchAction:'none'}} onPointerMove={move}
       onLostPointerCapture={()=>{drag.current=null;}}>
       <rect aria-label="이름 영역 이동" x={l} y={t} width={r-l} height={b-t} fill="#00800022" stroke="lime" strokeWidth="2"
         style={{cursor:'move',touchAction:'none'}} onPointerDown={event=>begin(event,false)}/>

@@ -31,14 +31,18 @@ def vertical_retry_windows(regions, band):
     return windows
 
 
+def paddle_config():
+    return dict(device='cpu', lang='chinese_cht', ocr_version='PP-OCRv5',
+                  use_doc_orientation_classify=False, use_doc_unwarping=False,
+                  use_textline_orientation=False)
+
+
 def recognize(image_path, layout=None):
     from PIL import Image
     from paddleocr import PaddleOCR
     import cv2
 
-    config = dict(device='cpu', lang='chinese_cht', ocr_version='PP-OCRv5',
-                  use_doc_orientation_classify=False, use_doc_unwarping=False,
-                  use_textline_orientation=False)
+    config = paddle_config()
     started = time.perf_counter()
     ocr = PaddleOCR(**config)
     inference_started = time.perf_counter()

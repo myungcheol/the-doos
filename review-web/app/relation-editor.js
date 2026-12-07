@@ -14,6 +14,8 @@ function personLabel(id, name) {
 function RelationForm({group,edge,person,submit}) {
   const marriage=group==='marriages';
   const startsHere=!edge || edge.first_id===person.id;
+  const [status,setStatus]=useState(edge?.review_status || 'confirmed');
+  const [pendingTraversal,setPendingTraversal]=useState(edge?.in_lineage ?? true);
   const [position,setPosition]=useState(startsHere?'first':'second');
   const [other,setOther]=useState(edge ? {
     id:startsHere?edge.second_id:edge.first_id,
@@ -37,7 +39,7 @@ function RelationForm({group,edge,person,submit}) {
     submit({action:'saveRelation',patch:{
       group,edgeId:edge?.id,first:position==='first'?person.id:other.id,
       second:position==='first'?other.id:person.id,type:form.get('type'),
-      status:form.get('status'),traverse:form.has('traverse'),
+      status,traverse:pendingTraversal,
     }});
   }
   return <section>
@@ -53,17 +55,19 @@ function RelationForm({group,edge,person,submit}) {
     <form onSubmit={save}>
       <label>선택 인물 {personLabel(person.id,person.name_hanja)}의 위치
         <select value={position} onChange={e=>setPosition(e.target.value)} disabled={marriage && !!edge}>
-          <option value="first">{marriage?'배우자가 기록된 인물':'부모'}</option>
-          <option value="second">{marriage?'배우자·첩으로 기록된 인물':'자녀'}</option>
+          <option value="first">{marriage?'배우자가 기록된 인물':'부모 (상대는 자녀)'}</option>
+          <option value="second">{marriage?'배우자·첩으로 기록된 인물':'자녀 (상대는 부모)'}</option>
         </select>
       </label>
       <label>관계 종류<select name="type" defaultValue={edge?.relation_type}>
         {Object.entries(types[group]).map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </select></label>
-      <label>검수 상태<select name="status" defaultValue={edge?.review_status||'confirmed'}>
+      <label>검수 상태<select name="status" value={status} onChange={e=>setStatus(e.target.value)}>
         {Object.entries(statuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </select></label>
-      {!marriage && <label><input type="checkbox" name="traverse" defaultChecked={edge?.in_lineage??true}/> 선조·후손 탐색에 포함</label>}
+      {!marriage && (status==='pending'
+        ? <label><input type="checkbox" checked={pendingTraversal} onChange={e=>setPendingTraversal(e.target.checked)}/> 미검수 상태에서도 선조·후손 탐색에 포함</label>
+        : <p>{status==='confirmed' ? '확정한 관계는 선조·후손 탐색에 자동으로 포함됩니다.' : '거절한 관계는 선조·후손 탐색에서 제외됩니다.'}</p>)}
       {edge?.sources?.length>0 && <p>이 혼인의 검수 상태는 부가 정보에 있는 배우자 원문 {edge.sources.length}건에도 적용됩니다.</p>}
       {edge?.sources?.map((source,i)=><p key={i}>원문 근거: {source}</p>)}
       {edge?.parent_occurrence_id && <p>근거 출현: 부모 #{edge.parent_occurrence_id} · 자녀 #{edge.child_occurrence_id}</p>}

@@ -7,7 +7,8 @@ function reviewDestination(value) {
   const base = 'https://review.invalid';
   try {
     const url = new URL(value, base);
-    const allowed = url.pathname==='/' || url.pathname==='/edit' || /^\/review\/[0-9]{3}$/.test(url.pathname);
+    const allowed = url.pathname==='/' || url.pathname==='/edit' || url.pathname==='/statistics' ||
+      /^\/book(?:\/cover\/cover|\/(?:frontmatter|genealogy)\/[0-9]{3})?$/.test(url.pathname) || /^\/review\/[0-9]{3}$/.test(url.pathname);
     return url.origin===base && allowed ? url.pathname + url.search + url.hash : '/review/001';
   } catch {
     return '/review/001';
