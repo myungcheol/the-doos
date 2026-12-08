@@ -7,6 +7,7 @@ const coverPath = '/book/cover/cover';
 export default function ArchiveHeader({active,account,returnTo,page}) {
   const menus = [
     ['book','책 열람',page ? '/book/genealogy/'+page : coverPath],
+    ['search','이름 검색','/search'],
     ['statistics','통계','/statistics'],
     ['review','자료 검수','/review/'+(page || '001')],
   ];

@@ -184,3 +184,9 @@ docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-trans
 ```sh
 docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migrations/016_region_ocr.up.sql
 ```
+
+## 이름 검색 인덱스
+
+017은 pg_trgm 확장과 한자 이름·독음의 NFKC 정규화 표현식 인덱스를 추가한다. 롤백 시 이 인덱스를 제거하고, 공유될 수 있는 확장은 유지한다.
+
+    docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migrations/017_name_search.up.sql
