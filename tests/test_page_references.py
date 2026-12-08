@@ -20,8 +20,11 @@ class PageReferenceTest(unittest.TestCase):
             self.assertEqual(resolve_reference(ref,people['candidates'][0],{'candidates':[{'name_text':'景吉'}]})['status'],'candidate')
             self.assertEqual(resolve_reference(ref,people['candidates'][0],{'candidates':[{'name_text':'景吉'},{'name_text':'景吉'}]})['status'],'ambiguous')
 
-    def test_f_prefix_is_uncertain(self):
+    def test_f_prefix_is_corrected_to_down_reference(self):
         ocr = {'regions':[{'text':'F3','polygon':[[15,90],[35,90],[35,100],[15,100]]}]}
         people = {'candidates':[{'name_text':'子景斗','name_bbox':[10,10,40,80]}]}
         with tempfile.TemporaryDirectory() as directory:
-            self.assertTrue(extract_references(ocr,people,directory)[0]['ocr_direction_uncertain'])
+            ref = extract_references(ocr,people,directory)[0]
+            self.assertEqual((ref['raw'],ref['interpreted_as'],ref['direction']),('F3','下3','down'))
+            self.assertEqual(ref['ocr_correction'],'F→下')
+            self.assertFalse(ref['ocr_direction_uncertain'])

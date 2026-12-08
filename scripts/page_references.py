@@ -22,9 +22,13 @@ def extract_references(ocr, people, scan_dir):
         candidates.sort(key=lambda ip: abs((ip[1]['name_bbox'][3] if match.group(1) in ('下','F') else ip[1]['name_bbox'][1]) - (bbox[1] if match.group(1) in ('下','F') else bbox[3])))
         page = int(match.group(2))
         exists = (Path(scan_dir) / f'{page:03}.jpg').is_file()
+        # This book uses 下N page markers. FN is an OCR misreading of 下N.
+        correction = match.group(1) == 'F'
         references.append({'raw':region['text'], 'bbox':bbox, 'target_page':page,
+                           'interpreted_as':('下' if correction else match.group(1)) + match.group(2),
+                           'ocr_correction':'F→下' if correction else None,
                            'direction':'up' if match.group(1) == '上' else 'down',
-                           'ocr_direction_uncertain':match.group(1) == 'F',
+                           'ocr_direction_uncertain':False,
                            'person':candidates[0][0] if candidates else None,
                            'status':'unprocessed' if exists else 'scan_missing', 'needs_review':True})
     return references

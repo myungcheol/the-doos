@@ -1,0 +1,677 @@
+{
+  "date": "2026-12-08",
+  "input": "original scans, fresh PaddleOCR, temporary evaluation DB",
+  "ocr_config": {
+    "device": "cpu",
+    "lang": "chinese_cht",
+    "ocr_version": "PP-OCRv5",
+    "use_doc_orientation_classify": false,
+    "use_doc_unwarping": false,
+    "use_textline_orientation": false
+  },
+  "paddleocr": "3.3.1",
+  "paddlepaddle": "3.2.0",
+  "paddlex": "3.3.13",
+  "resolved_models": {
+    "detection": "PP-OCRv5_server_det",
+    "recognition": "PP-OCRv5_server_rec"
+  },
+  "coordinate_warning": "gold coordinates are draft; localized text is an inspection aid, not CER or IoU ground truth",
+  "pages": {
+    "001": {
+      "seconds": 46.32,
+      "regions": 147,
+      "people": 9,
+      "references": [
+        {
+          "raw": "F3",
+          "bbox": [
+            397,
+            870,
+            420,
+            894
+          ],
+          "target_page": 3,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 8,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下2",
+          "bbox": [
+            524,
+            880,
+            545,
+            894
+          ],
+          "target_page": 2,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 7,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p001-gyeonggil",
+          "kind": "name",
+          "expected": "子景吉",
+          "localized_ocr": "子景吉",
+          "names": [
+            "子景吉"
+          ],
+          "page_name_matches": [
+            "子景吉"
+          ],
+          "matching_name_boxes": [
+            [
+              521,
+              769,
+              549,
+              860
+            ]
+          ]
+        },
+        {
+          "id": "p001-ref2",
+          "kind": "page_reference",
+          "expected": "下2",
+          "localized_ocr": "下2",
+          "names": []
+        },
+        {
+          "id": "p001-gyeongdu",
+          "kind": "name",
+          "expected": "子景斗",
+          "localized_ocr": "子景升",
+          "names": [
+            "子景升"
+          ],
+          "page_name_matches": [],
+          "matching_name_boxes": []
+        },
+        {
+          "id": "p001-ref3",
+          "kind": "page_reference",
+          "expected": "下3",
+          "localized_ocr": "F3",
+          "names": []
+        }
+      ],
+      "name_list": [
+        "杜慶寧",
+        "子之建",
+        "子之逢",
+        "子遂寵",
+        "子孟□",
+        "子孟文",
+        "子邦",
+        "子景吉",
+        "子景升"
+      ],
+      "parent_candidate_count": 8
+    },
+    "002": {
+      "seconds": 24.06,
+      "regions": 78,
+      "people": 4,
+      "references": [],
+      "gold": [
+        {
+          "id": "p002-gyeonggil",
+          "kind": "name",
+          "expected": "景吉",
+          "localized_ocr": "景吉",
+          "names": [
+            "景吉"
+          ],
+          "page_name_matches": [
+            "景吉"
+          ],
+          "matching_name_boxes": [
+            [
+              238,
+              118,
+              268,
+              188
+            ]
+          ]
+        },
+        {
+          "id": "p002-eungnyong",
+          "kind": "name",
+          "expected": "子應龍",
+          "localized_ocr": "子應龍",
+          "names": [
+            "子應龍"
+          ],
+          "page_name_matches": [
+            "子應龍"
+          ],
+          "matching_name_boxes": [
+            [
+              235,
+              237,
+              276,
+              336
+            ]
+          ]
+        }
+      ],
+      "name_list": [
+        "景吉",
+        "子應龍",
+        "构",
+        "秀"
+      ],
+      "parent_candidate_count": 1
+    },
+    "003": {
+      "seconds": 29.84,
+      "regions": 137,
+      "people": 19,
+      "references": [
+        {
+          "raw": "F10",
+          "bbox": [
+            195,
+            878,
+            219,
+            894
+          ],
+          "target_page": 10,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 16,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下8",
+          "bbox": [
+            438,
+            880,
+            463,
+            898
+          ],
+          "target_page": 8,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 14,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下12",
+          "bbox": [
+            70,
+            880,
+            95,
+            898
+          ],
+          "target_page": 12,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 18,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下4",
+          "bbox": [
+            603,
+            884,
+            627,
+            899
+          ],
+          "target_page": 4,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 13,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p003-gyeongdu",
+          "kind": "name",
+          "expected": "景斗",
+          "localized_ocr": "景升",
+          "names": [
+            "景升"
+          ],
+          "page_name_matches": [],
+          "matching_name_boxes": []
+        }
+      ],
+      "name_list": [
+        "景升",
+        "子瑛",
+        "子玹",
+        "子成林",
+        "子就林",
+        "子浅枝",
+        "子乙枝",
+        "子楨",
+        "子掌",
+        "子樟",
+        "子澎",
+        "子振",
+        "子杖",
+        "子承孫□",
+        "子承緒",
+        "女金泥",
+        "子知孫",
+        "子體孫",
+        "子英哲"
+      ],
+      "parent_candidate_count": 18
+    },
+    "004": {
+      "seconds": 19.31,
+      "regions": 82,
+      "people": 16,
+      "references": [
+        {
+          "raw": "F16",
+          "bbox": [
+            104,
+            886,
+            129,
+            898
+          ],
+          "target_page": 16,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 14,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下15",
+          "bbox": [
+            147,
+            884,
+            171,
+            898
+          ],
+          "target_page": 15,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 12,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "F12",
+          "bbox": [
+            188,
+            884,
+            210,
+            896
+          ],
+          "target_page": 12,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 11,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "F12",
+          "bbox": [
+            596,
+            876,
+            621,
+            892
+          ],
+          "target_page": 12,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 9,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p004-daughter-husband",
+          "kind": "female_entry",
+          "expected": "女金世英",
+          "localized_ocr": "女金世英",
+          "names": [
+            "女金世英"
+          ],
+          "page_name_matches": [
+            "女金世英"
+          ],
+          "matching_name_boxes": [
+            [
+              508,
+              365,
+              537,
+              467
+            ]
+          ]
+        }
+      ],
+      "name_list": [
+        "承孫",
+        "女盧克清",
+        "女柳森栢",
+        "子世俊",
+        "女金世英",
+        "子憲",
+        "子思顺",
+        "子樯",
+        "子廷蘭",
+        "體孫",
+        "子汝慶□",
+        "慶",
+        "子汝賢□",
+        "賢",
+        "子汝良",
+        "女文應時"
+      ],
+      "parent_candidate_count": 11
+    },
+    "005": {
+      "seconds": 27.83,
+      "regions": 100,
+      "people": 2,
+      "references": [
+        {
+          "raw": "F31",
+          "bbox": [
+            278,
+            877,
+            304,
+            892
+          ],
+          "target_page": 31,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 1,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p005-person",
+          "kind": "name",
+          "expected": "子廷薰",
+          "localized_ocr": "子廷薰",
+          "names": [
+            "子廷薰"
+          ],
+          "page_name_matches": [
+            "子廷薰"
+          ],
+          "matching_name_boxes": [
+            [
+              272,
+              633,
+              308,
+              726
+            ]
+          ]
+        },
+        {
+          "id": "p005-left-info",
+          "kind": "information_area",
+          "expected": null,
+          "localized_ocr": "號守忍堂通德郎登印卒鳳里金堤☆東白楚X面坐有月床石配礪山宋氏甲辰六月十二日生壬中十二月十七日卒日基同原壬坐父九昌",
+          "names": []
+        }
+      ],
+      "name_list": [
+        "子廷薰",
+        "子汝逸"
+      ],
+      "parent_candidate_count": 1
+    },
+    "032": {
+      "seconds": 18.01,
+      "regions": 68,
+      "people": 22,
+      "references": [
+        {
+          "raw": "下245",
+          "bbox": [
+            93,
+            886,
+            129,
+            902
+          ],
+          "target_page": 245,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 21,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "下245",
+          "bbox": [
+            197,
+            888,
+            232,
+            902
+          ],
+          "target_page": 245,
+          "direction": "down",
+          "ocr_direction_uncertain": false,
+          "person": 20,
+          "status": "unprocessed",
+          "needs_review": true
+        },
+        {
+          "raw": "F241",
+          "bbox": [
+            445,
+            880,
+            475,
+            898
+          ],
+          "target_page": 241,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 17,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p032-partial-date",
+          "kind": "date",
+          "expected": "甲辰二月生",
+          "localized_ocr": "甲辰二月生",
+          "names": []
+        }
+      ],
+      "name_list": [
+        "汝馨",
+        "中介喜",
+        "子仁培",
+        "中武部",
+        "子起宗",
+        "子起會",
+        "子时元",
+        "子弘濟",
+        "子龍巌",
+        "子同伊",
+        "子恒茂",
+        "子尚敏",
+        "子尚俊",
+        "子宗善",
+        "子友杞",
+        "子友樟",
+        "眼",
+        "子漢密",
+        "新",
+        "中四",
+        "子把隷",
+        "命栢"
+      ],
+      "parent_candidate_count": 18
+    },
+    "033": {
+      "seconds": 24.63,
+      "regions": 114,
+      "people": 7,
+      "references": [
+        {
+          "raw": "F255",
+          "bbox": [
+            227,
+            874,
+            263,
+            894
+          ],
+          "target_page": 255,
+          "direction": "down",
+          "ocr_direction_uncertain": true,
+          "person": 6,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p033-myeongbaek",
+          "kind": "name",
+          "expected": "子命栢",
+          "localized_ocr": "出系友樟",
+          "names": [],
+          "page_name_matches": [
+            "子命栢"
+          ],
+          "matching_name_boxes": [
+            [
+              430,
+              767,
+              476,
+              865
+            ]
+          ]
+        },
+        {
+          "id": "p033-chulgye",
+          "kind": "adoption_note",
+          "expected": null,
+          "localized_ocr": "出系友樟",
+          "names": []
+        }
+      ],
+      "name_list": [
+        "子坐有碣",
+        "子益",
+        "子柜龄",
+        "子友憲",
+        "子友植",
+        "子命栢",
+        "子鍾録"
+      ],
+      "parent_candidate_count": 2
+    },
+    "034": {
+      "seconds": 15.04,
+      "regions": 58,
+      "people": 10,
+      "references": [],
+      "gold": [
+        {
+          "id": "p034-yugwon",
+          "kind": "name",
+          "expected": "子友權",
+          "localized_ocr": "墓光之山西麓先",
+          "names": [],
+          "page_name_matches": [
+            "子友權"
+          ],
+          "matching_name_boxes": [
+            [
+              541,
+              640,
+              575,
+              727
+            ]
+          ]
+        }
+      ],
+      "name_list": [
+        "子時績",
+        "女金必鼎",
+        "子全光",
+        "子金光衡",
+        "子金光運",
+        "子金光",
+        "子金光清",
+        "女田夏謙",
+        "子由禧澤",
+        "子友權"
+      ],
+      "parent_candidate_count": 8
+    },
+    "802": {
+      "seconds": 11.17,
+      "regions": 28,
+      "people": 7,
+      "references": [
+        {
+          "raw": "上263",
+          "bbox": [
+            476,
+            190,
+            510,
+            206
+          ],
+          "target_page": 263,
+          "direction": "up",
+          "ocr_direction_uncertain": false,
+          "person": null,
+          "status": "unprocessed",
+          "needs_review": true
+        }
+      ],
+      "gold": [
+        {
+          "id": "p802-daughter-husband",
+          "kind": "female_entry",
+          "expected": "女吳龍湜",
+          "localized_ocr": "女吳龍湜",
+          "names": [
+            "女吳龍湜"
+          ],
+          "page_name_matches": [
+            "女吳龍湜"
+          ],
+          "matching_name_boxes": [
+            [
+              213,
+              87,
+              249,
+              202
+            ]
+          ]
+        }
+      ],
+      "name_list": [
+        "利秀",
+        "東杓",
+        "女吳龍湜",
+        "子吴焖槿",
+        "亨杓",
+        "小龙发",
+        "子炳宇"
+      ],
+      "parent_candidate_count": 2
+    }
+  }
+}

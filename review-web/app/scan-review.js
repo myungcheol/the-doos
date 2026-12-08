@@ -337,8 +337,10 @@ export default function ScanReview({page, importId, referenceCandidate,initialTa
             <ul>{crossPageReferences.map((reference, index) => {
               const target = referencePages[reference.target_page];
               const matches = matchingTarget(reference);
+              const printedReference = reference.interpreted_as || reference.raw.trim().replace(/^F(?=[0-9]{1,3}$)/,'下');
+              const correctedReference = printedReference !== reference.raw.trim();
               return <li key={index}>
-                <strong>{reference.raw}</strong> → {String(reference.target_page).padStart(3,'0')}쪽 · {reference.direction === 'up' ? '위쪽 참조' : '아래쪽 참조'}{reference.ocr_direction_uncertain ? ' · OCR 방향 판독 확인 필요' : ''}
+                <strong>{printedReference}</strong>{correctedReference && <small> (OCR 판독값 {reference.raw})</small>} → {String(reference.target_page).padStart(3,'0')}쪽 · {reference.direction === 'up' ? '위쪽 참조' : '아래쪽 참조'}{reference.ocr_direction_uncertain && !correctedReference ? ' · OCR 방향 판독 확인 필요' : ''}
                 {reference.status === 'scan_missing' ? <div>대상 스캔 누락: 연결 보류</div> : !target ? <div>대상 쪽 조회 중…</div> : target.error ? <div>대상 쪽 조회: {target.error}</div> : matches.length === 1 ? <div><Link href={`/review/${String(reference.target_page).padStart(3,'0')}?import=${target.selected}&candidate=${matches[0].index+1}`}>{matches[0].item.name_text} (단 {matches[0].item.band})</Link> · 이름 일치 출현 후보 · 미검수</div> : matches.length > 1 ? <div>대상 쪽에 같은 이름이 {matches.length}개여서 연결 보류</div> : <div>대상 쪽에서 같은 이름을 찾지 못함 — OCR 차이 또는 원본 확인 필요</div>}
               </li>;
             })}</ul>
