@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import LineageTree from './lineage-tree';
 import {useEffect,useState} from 'react';
 
 export function useBookLookup(query) {
@@ -119,6 +120,7 @@ export function BookPerson({data,error,page}) {
       <FactTable facts={data.facts} label="본인 생애 기록"/>
       <Sources title="본인" facts={data.facts} occurrences={data.occurrences}/>
       <Family lineage={data.lineage} page={page}/>
+      <LineageTree key={data.id} person={data} page={page} personPath={personPath}/>
       <section><h3>배우자</h3>
         {data.marriages.length ? data.marriages.map(m=><section key={m.id} className="book-spouse" aria-label={`배우자 ${m.name_hanja || m.clan || '이름 미상'}`}>
           <header><h4>{m.name_hanja || m.clan || '이름 미상'} <small>#{m.other_id}</small></h4>

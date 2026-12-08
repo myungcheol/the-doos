@@ -51,7 +51,7 @@ export default function BookReader({pages,index}) {
   useEffect(()=>setImageError(false),[current.section,current.page]);
   const selectPage=page => router.push(pathFor(page));
   return <main className="book-reader" onKeyDown={event=>{
-    if(['INPUT','SELECT','BUTTON'].includes(event.target.tagName))return;
+    if(event.target.closest('.book-person') || ['INPUT','SELECT','BUTTON'].includes(event.target.tagName))return;
     if(event.key==='ArrowLeft' && next)selectPage(next);
     if(event.key==='ArrowRight' && previous)selectPage(previous);
   }}>

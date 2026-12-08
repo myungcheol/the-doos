@@ -2,7 +2,7 @@
 import {useRef} from 'react';
 
 // Touch browsers already pan a scrollable element with a finger.
-export default function useScanPan() {
+export default function useScanPan(surface='img,svg,.scan-canvas') {
   const gesture = useRef(null);
   const suppressClick = useRef(false);
   function finish(event) {
@@ -15,7 +15,7 @@ export default function useScanPan() {
       suppressClick.current = false;
       const viewport = event.currentTarget;
       if (event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary ||
-          !event.target.closest('img,svg,.scan-canvas') || event.target.closest('[data-area-editor]')) return;
+          !event.target.closest(surface) || event.target.closest('[data-area-editor],a,button,input,select,textarea,summary')) return;
       if (viewport.scrollWidth <= viewport.clientWidth && viewport.scrollHeight <= viewport.clientHeight) return;
       gesture.current = {id:event.pointerId, x:event.clientX, y:event.clientY, left:viewport.scrollLeft, top:viewport.scrollTop};
       event.target.setPointerCapture(event.pointerId);

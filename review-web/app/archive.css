@@ -156,3 +156,50 @@ body { color: var(--ink); background: var(--paper); }
   .book-spread.with-person { flex-direction: column; }
   .book-person { flex: 0 0 48%; border-left: 0; border-top: 1px solid var(--rule); }
 }
+
+.lineage-viewport { overflow: auto; max-height: 32rem; padding: 16px 8px; border: 1px solid var(--rule); background: #eceee5; }
+.lineage-tree, .lineage-children { list-style: none; padding: 0; margin: 0; display: flex; justify-content: center; width: max-content; min-width: 100%; }
+.lineage-branch { display: flex; flex-direction: column; align-items: center; position: relative; flex: none; padding-inline: 6px; }
+.lineage-node { width: 10.5rem; position: relative; }
+.lineage-card { border: 1px solid var(--rule); background: var(--panel); border-radius: 3px; padding: 8px; position: relative; }
+.lineage-card[data-root=true] { border-color: var(--pine); box-shadow: inset 3px 0 var(--pine); }
+.lineage-name { display: flex; align-items: baseline; gap: 5px; padding: 2px; }
+.lineage-name strong { color: var(--pine); font: 600 1.06rem/1.5 var(--book-type); overflow-wrap: anywhere; }
+.lineage-name small, .lineage-links span, .lineage-relation, .lineage-reading { font-size: .73rem; color: var(--muted); }
+.lineage-relation, .lineage-reading { display: block; }
+.lineage-links { display: flex; justify-content: space-between; gap: 5px; padding-top: 5px; font-size: .75rem; }
+.lineage-control { text-align: center; padding: 5px 0; }
+.lineage-control button { font-size: .75rem; padding: 4px 10px; background: var(--paper); border-color: var(--rule); color: var(--pine); border-radius: 3px; }
+.lineage-control button[aria-expanded=true] { background: var(--pine); border-color: var(--pine); color: white; }
+.lineage-control p { margin: 4px 0 0; font-size: .8rem; color: var(--seal); }
+.lineage-children { margin-top: 24px; position: relative; }
+.lineage-children::before { content: ''; position: absolute; width: 1px; height: 12px; top: -24px; background: var(--rule); left: 50%; }
+.lineage-children > .lineage-branch::before { content: ''; position: absolute; top: -12px; left: 0; right: 0; border-top: 1px solid var(--rule); }
+.lineage-children > .lineage-branch:first-child::before { left: 50%; }
+.lineage-children > .lineage-branch:last-child::before { right: 50%; }
+.lineage-children > .lineage-branch > .lineage-node::before { content: ''; position: absolute; left: 50%; width: 1px; height: 12px; background: var(--rule); top: -13px; }
+.lineage-children.parents { margin-top: 0; margin-bottom: 24px; }
+.lineage-children.parents::before { top: auto; bottom: -24px; }
+.lineage-children.parents > .lineage-branch::before { top: auto; bottom: -12px; }
+.lineage-children.parents > .lineage-branch > .lineage-node::before { top: auto; bottom: -13px; }
+
+.lineage-open { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 14px; border-color: var(--rule); border-radius: 3px; background: var(--panel); color: var(--pine); text-align: left; }
+.lineage-dialog { position: fixed; inset: 0; width: min(1600px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-width: none; max-height: none; padding: 0; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); overflow: hidden; box-shadow: 0 16px 64px #0004; }
+.lineage-dialog[open] { display: flex; flex-direction: column; }
+.lineage-dialog::backdrop { background: #14221c99; }
+.lineage-dialog-header { display: flex; align-items: center; justify-content: space-between; flex: none; flex-wrap: wrap; gap: 8px 16px; padding: 16px 22px; border-bottom: 1px solid var(--rule); }
+.lineage-dialog-header h2 { font: 600 1.5rem/1.4 var(--book-type); margin: 0; }
+.lineage-dialog-header small { font: 400 .8rem/1.4 system-ui,sans-serif; color: var(--muted); }
+.lineage-dialog-header > div { display: flex; gap: 8px; }
+.lineage-dialog-header button { border-color: var(--rule); border-radius: 3px; }
+.lineage-dialog-help { flex: none; margin: 0; padding: 8px 22px; color: var(--muted); font-size: .83rem; }
+.lineage-dialog .lineage-viewport { flex: 1; min-height: 0; max-height: none; padding: 0; overscroll-behavior: contain; border: 0; }
+.lineage-canvas { width: max-content; min-width: 100%; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 32px; cursor: grab; }
+.lineage-card { cursor: default; }
+@media (max-width: 700px) {
+  .lineage-dialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .lineage-dialog-header { padding: 12px; }
+  .lineage-dialog-header h2 { font-size: 1.15rem; }
+  .lineage-dialog-help { padding: 8px 12px; }
+  .lineage-canvas { padding: 20px; }
+}
