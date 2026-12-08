@@ -1,0 +1,116 @@
+{
+  "batches": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "total": 935,
+  "unique_files": 935,
+  "counts": {
+    "pending": 322,
+    "running": 4,
+    "succeeded": 598,
+    "failed": 11
+  },
+  "imports": {
+    "applied": 593,
+    "equivalent": 0,
+    "needs_review": 5
+  },
+  "reused": 0,
+  "failures": [
+    {
+      "batch": 3,
+      "file": "430.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 3,
+      "file": "470.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 3,
+      "file": "474.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 3,
+      "file": "478.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 3,
+      "file": "482.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 4,
+      "file": "379.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 4,
+      "file": "383.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 4,
+      "file": "387.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 5,
+      "file": "420.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 5,
+      "file": "444.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    },
+    {
+      "batch": 5,
+      "file": "484.jpg",
+      "attempts": 1,
+      "error": "Page bands could not be identified"
+    }
+  ],
+  "database_review_counts": {
+    "persons": {
+      "confirmed": 3,
+      "pending": 7385
+    },
+    "person_facts": {
+      "confirmed": 1,
+      "pending": 9938,
+      "rejected": 4
+    },
+    "marriages": {
+      "pending": 764,
+      "rejected": 3
+    },
+    "parent_child": {
+      "confirmed": 1,
+      "pending": 3520
+    }
+  },
+  "unlinked_occurrences": 0,
+  "people_without_occurrences": 768,
+  "female_unresolved": 1168,
+  "page_references": {
+    "scan_missing": 3,
+    "unprocessed": 760
+  }
+}

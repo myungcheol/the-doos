@@ -8,6 +8,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from importlib.metadata import version
+from functools import lru_cache
 from pathlib import Path
 
 
@@ -32,19 +33,24 @@ def vertical_retry_windows(regions, band):
 
 
 def paddle_config():
-    return dict(device='cpu', lang='chinese_cht', ocr_version='PP-OCRv5',
+    return dict(device='cpu', cpu_threads=2, lang='chinese_cht', ocr_version='PP-OCRv5',
                   use_doc_orientation_classify=False, use_doc_unwarping=False,
                   use_textline_orientation=False)
 
 
+@lru_cache(maxsize=1)
+def recognition_engine():
+    from paddleocr import PaddleOCR
+    return PaddleOCR(**paddle_config())
+
+
 def recognize(image_path, layout=None):
     from PIL import Image
-    from paddleocr import PaddleOCR
     import cv2
 
     config = paddle_config()
     started = time.perf_counter()
-    ocr = PaddleOCR(**config)
+    ocr = recognition_engine()
     inference_started = time.perf_counter()
     with Image.open(image_path) as image:
         width, height = image.size
