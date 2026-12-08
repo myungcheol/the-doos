@@ -1,12 +1,14 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import ArchiveHeader from './archive-header';
 import {useReviewAccount} from './account-status';
 import useScanPan from './use-scan-pan';
-import {useRouter} from 'next/navigation';
+import {useRouter,useSearchParams} from 'next/navigation';
+import {BookPerson,personPath,useBookLookup} from './book-person';
 
 const pathFor = item => `/book/${item.section}/${item.page}`;
+const familyDescription={parent:'선택 인물의 부모',child:'선택 인물의 자녀'};
 const sectionName = {cover:'표지',frontmatter:'앞부분',genealogy:'본문'};
 
 export default function BookReader({pages,index}) {
@@ -14,6 +16,31 @@ export default function BookReader({pages,index}) {
   const account=useReviewAccount();
   const pan=useScanPan();
   const current=pages[index], previous=pages[index-1], next=pages[index+1];
+  const query=useSearchParams();
+  const inGenealogy=current.section==='genealogy' && current.available;
+  const person=inGenealogy && query.get('person');
+  const occurrence=query.get('occurrence');
+  const {data:places,error:placesError}=useBookLookup(inGenealogy?'page='+current.page:null);
+  const {data:profile,error:profileError}=useBookLookup(person?'person='+encodeURIComponent(person):null);
+  const familyRoles=new Map(profile?.lineage.map(r=>[r.id,r.is_parent?'parent':'child']));
+  const selectedPlace=places?.find(o=>o.person_id===person && (!occurrence || o.id===occurrence));
+  const selectedName=profile?.name_hanja || profile?.clan || selectedPlace?.name_hanja || '이름 미상';
+  const activeRect=useRef(null);
+  const scanViewport=useRef(null);
+  useLayoutEffect(()=>{
+    if (!selectedPlace || !activeRect.current || !scanViewport.current) return;
+    const viewport=scanViewport.current;
+    const frame=viewport.getBoundingClientRect();
+    const box=activeRect.current.getBoundingClientRect();
+    const right=frame.left+viewport.clientWidth, bottom=frame.top+viewport.clientHeight;
+    if (box.left<frame.left) viewport.scrollLeft+=box.left-frame.left;
+    else if (box.right>right) viewport.scrollLeft+=box.right-right;
+    if (box.top<frame.top) viewport.scrollTop+=box.top-frame.top;
+    else if (box.bottom>bottom) viewport.scrollTop+=box.bottom-bottom;
+  },[selectedPlace?.id,current.page]);
+  function selectPlace(place) {
+    router.push(place ? personPath(current.page,place.person_id,place.id) : pathFor(current),{scroll:false});
+  }
   const [section,setSection]=useState(current.section==='cover'?'frontmatter':current.section);
   const [pageInput,setPageInput]=useState(current.section==='cover'?'001':current.page);
   const [zoom,setZoom]=useState(100);
@@ -28,7 +55,7 @@ export default function BookReader({pages,index}) {
     if(event.key==='ArrowLeft' && next)selectPage(next);
     if(event.key==='ArrowRight' && previous)selectPage(previous);
   }}>
-    <ArchiveHeader active="book" account={account} returnTo={pathFor(current)} page={current.section==='genealogy'?current.page:null}/>
+    <ArchiveHeader active="book" account={account} returnTo={person ? personPath(current.page,encodeURIComponent(person),occurrence && encodeURIComponent(occurrence)) : pathFor(current)} page={current.section==='genealogy'?current.page:null}/>
     <header className="book-toolbar">
       <h1>족보 열람</h1>
       <nav aria-label="책 이동">
@@ -49,6 +76,10 @@ export default function BookReader({pages,index}) {
         <label>쪽 <input aria-label="쪽 번호" value={pageInput} onChange={event=>setPageInput(event.target.value)} inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} required/></label>
         <button>이동</button>
       </form>
+      {!!places?.length && <label>이 쪽의 인물 <select value={selectedPlace?.id || ''} onChange={e=>selectPlace(places.find(o=>o.id===e.target.value))}>
+        <option value="">인물 선택</option>
+        {places.map(o=><option key={o.id} value={o.id}>{o.name_hanja || '이름 미상'} (#{o.person_id}) · 영역 {o.id}</option>)}
+      </select></label>}
       <div className="book-zoom">
         <button disabled={zoom<=50} onClick={()=>changeZoom(zoom-25)} aria-label="축소">−</button>
         <button disabled={zoom>=400} onClick={()=>changeZoom(zoom+25)} aria-label="확대">＋</button>
@@ -56,14 +87,36 @@ export default function BookReader({pages,index}) {
         <output>{zoom}%</output>
       </div>
     </header>
-    <div className="book-pages pan-surface" key={pathFor(current)} {...pan}>
+    {placesError && <p role="alert">{placesError}</p>}
+    <div className={inGenealogy ? 'book-spread with-person':'book-spread'}>
+    <div className="book-pages pan-surface" ref={scanViewport} key={pathFor(current)} {...pan}>
       {!current.available || imageError ? <div className="book-missing" role="status">
         <h1>{sectionName[current.section]} {current.page}쪽 스캔 없음</h1>
         <p>스캔이 없는 번호입니다. 이전 쪽이나 다음 쪽으로 이동할 수 있습니다.</p>
-      </div> : <img draggable={false} onLoad={e=>setRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)} alt={`${sectionName[current.section]}${current.section==='cover'?'':` ${current.page}쪽`} 스캔`}
+      </div> : <div className="book-sheet" style={{width:`min(${zoom}cqw, ${zoom*ratio}cqh)`}}>
+        <img draggable={false} onLoad={e=>setRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)} alt={`${sectionName[current.section]}${current.section==='cover'?'':` ${current.page}쪽`} 스캔`}
         src={`/api/book-image/${current.section}/${current.page}`} onError={()=>setImageError(true)}
-        style={{width:`min(${zoom}cqw, ${zoom*ratio}cqh)`}}/>}
+        />
+        {!!places?.length && <svg className="book-name-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="스캔 인물 영역">
+          {places.map(o=><rect key={o.id} ref={selectedPlace?.id===o.id ? activeRect : null} role="button" tabIndex={0} aria-label={`${o.name_hanja || '이름 미상'} (#${o.person_id}) · 영역 ${o.id}`}
+            data-family={familyRoles.get(o.person_id)} aria-description={familyDescription[familyRoles.get(o.person_id)]}
+            aria-pressed={selectedPlace?.id===o.id} x={100*o.box[0]/o.width} y={100*o.box[1]/o.height}
+            width={100*(o.box[2]-o.box[0])/o.width} height={100*(o.box[3]-o.box[1])/o.height}
+            onClick={()=>selectPlace(o)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPlace(o);}}}/>)}
+        </svg>}
+      </div>}
     </div>
-    <footer className="book-footer">{index+1} / {pages.length}</footer>
+    {person && <BookPerson key={person} data={profile} error={profileError} page={current.page}/>}
+    {inGenealogy && !person && <aside className="book-person book-person-empty" aria-label="인물 상세">
+      <p>스캔의 이름이나 ‘이 쪽의 인물’ 목록에서 인물을 선택하세요.</p>
+    </aside>}
+    </div>
+    <footer className="book-footer">
+      {inGenealogy && <div className="book-selection" aria-live="polite">{person ? <>선택 <strong>{selectedName}</strong> <span>#{person}</span></> : '인물 선택 전'}</div>}
+      <div className="book-footer-row">
+        {inGenealogy && <span className="book-family-legend"><span data-family="selected">선택 인물</span><span data-family="parent">부모</span><span data-family="child">자녀</span></span>}
+        <span>{index+1} / {pages.length}</span>
+      </div>
+    </footer>
   </main>;
 }
