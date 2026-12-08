@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import Link from 'next/link';
+import BookPagePeople from './book-page-people';
 import ArchiveHeader from './archive-header';
 import {useReviewAccount} from './account-status';
 import useScanPan from './use-scan-pan';
@@ -25,6 +26,20 @@ export default function BookReader({pages,index}) {
   const familyRoles=new Map(profile?.lineage.map(r=>[r.id,r.is_parent?'parent':'child']));
   const selectedPlace=places?.find(o=>o.person_id===person && (!occurrence || o.id===occurrence));
   const selectedName=profile?.name_hanja || profile?.clan || selectedPlace?.name_hanja || '이름 미상';
+  const reader=useRef(null);
+  useLayoutEffect(()=>{
+    const shell=reader.current;
+    const controls=[...shell.querySelectorAll(':scope > .archive-header, :scope > .book-toolbar')];
+    function measure() {
+      const occupied=controls.reduce((height,el)=>height+el.getBoundingClientRect().height,0);
+      // The table adds page length while the reading area keeps its height.
+      shell.style.setProperty('--book-reading-height',Math.max(0,shell.clientHeight-occupied)+'px');
+    }
+    const observer=new ResizeObserver(measure);
+    [shell,...controls].forEach(el=>observer.observe(el));
+    measure();
+    return ()=>observer.disconnect();
+  },[!!places?.length]);
   const activeRect=useRef(null);
   const scanViewport=useRef(null);
   useLayoutEffect(()=>{
@@ -50,7 +65,7 @@ export default function BookReader({pages,index}) {
   const [imageError,setImageError]=useState(false);
   useEffect(()=>setImageError(false),[current.section,current.page]);
   const selectPage=page => router.push(pathFor(page));
-  return <main className="book-reader" onKeyDown={event=>{
+  return <main ref={reader} className="book-reader" onKeyDown={event=>{
     if(event.target.closest('.book-person') || ['INPUT','SELECT','BUTTON'].includes(event.target.tagName))return;
     if(event.key==='ArrowLeft' && next)selectPage(next);
     if(event.key==='ArrowRight' && previous)selectPage(previous);
@@ -89,6 +104,7 @@ export default function BookReader({pages,index}) {
     </header>
     {placesError && <p role="alert">{placesError}</p>}
     <div className={inGenealogy ? 'book-spread with-person':'book-spread'}>
+    <section className="book-scan" aria-label="스캔 이미지">
     <div className="book-pages pan-surface" ref={scanViewport} key={pathFor(current)} {...pan}>
       {!current.available || imageError ? <div className="book-missing" role="status">
         <h1>{sectionName[current.section]} {current.page}쪽 스캔 없음</h1>
@@ -106,17 +122,19 @@ export default function BookReader({pages,index}) {
         </svg>}
       </div>}
     </div>
+    <div className="book-footer" aria-label="스캔 선택 안내">
+      {inGenealogy && <div className="book-selection" aria-live="polite">{person ? <>선택 <strong>{selectedName}</strong> <span>#{person}</span></> : '인물 선택 전'}</div>}
+      <div className="book-footer-row">
+        {inGenealogy && <span className="book-family-legend"><span data-family="selected">선택 인물</span><span data-family="parent">부모</span><span data-family="child">자녀</span></span>}
+        <span>책 순서 {index+1} / {pages.length}</span>
+      </div>
+    </div>
+    </section>
     {person && <BookPerson key={person} data={profile} error={profileError} page={current.page}/>}
     {inGenealogy && !person && <aside className="book-person book-person-empty" aria-label="인물 상세">
       <p>스캔의 이름이나 ‘이 쪽의 인물’ 목록에서 인물을 선택하세요.</p>
     </aside>}
     </div>
-    <footer className="book-footer">
-      {inGenealogy && <div className="book-selection" aria-live="polite">{person ? <>선택 <strong>{selectedName}</strong> <span>#{person}</span></> : '인물 선택 전'}</div>}
-      <div className="book-footer-row">
-        {inGenealogy && <span className="book-family-legend"><span data-family="selected">선택 인물</span><span data-family="parent">부모</span><span data-family="child">자녀</span></span>}
-        <span>{index+1} / {pages.length}</span>
-      </div>
-    </footer>
+    {!!places?.length && <BookPagePeople key={pathFor(current)} people={places} page={current.page} selected={person}/>}
   </main>;
 }

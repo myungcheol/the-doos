@@ -8,7 +8,18 @@ const occurrences = `SELECT o.id, o.person_id, p.name_hanja, o.review_status, pa
   WHERE o.review_status<>'rejected' AND page.section='genealogy'`;
 
 export async function peopleOnPage(db, page) {
-  const result = await db.query(occurrences+' AND page.page_key=$1 ORDER BY o.top_px,o.left_px DESC,o.id',[page]);
+  const result = await db.query(`SELECT entry.*,
+    ARRAY(SELECT r.reading FROM genealogy.person_readings r
+      WHERE r.person_id=entry.person_id AND r.name_hanja_snapshot=entry.name_hanja AND r.status='confirmed') AS confirmed_readings,
+    ARRAY(SELECT DISTINCT r.reading FROM genealogy.person_readings r
+      WHERE r.person_id=entry.person_id AND r.name_hanja_snapshot=entry.name_hanja AND r.status='candidate' ORDER BY r.reading) AS candidate_readings,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('year',f.year_text,'gregorian_year',f.gregorian_year,
+      'month',f.month_text,'day',f.day_text,'calendar',f.calendar,'status',f.review_status) ORDER BY f.id)
+      FROM genealogy.current_facts f WHERE f.subject_person_id=entry.person_id AND f.kind='birth'
+      AND (f.occurrence_id IS NULL OR EXISTS(SELECT FROM genealogy.person_occurrences source
+        WHERE source.id=f.occurrence_id AND source.review_status<>'rejected'))),'[]') AS births
+    FROM (${occurrences} AND page.page_key=$1) entry
+    ORDER BY entry.box[2],entry.box[1] DESC,entry.id`,[page]);
   return result.rows;
 }
 

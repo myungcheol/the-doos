@@ -56,7 +56,7 @@ body { color: var(--ink); background: var(--paper); }
 .book-reader, .scan-panel, .book-pages { background: var(--reading-desk); }
 .book-pages {
   container-type: size; justify-content: flex-start; align-items: flex-start;
-  overscroll-behavior: contain; padding: clamp(8px, 2vh, 22px);
+  overscroll-behavior: auto; padding: clamp(8px, 2vh, 22px);
 }
 .book-pages img { margin: auto; height: auto; }
 .book-missing { margin: auto; border-top: 2px solid var(--seal); background: var(--paper); }
@@ -89,7 +89,9 @@ body { color: var(--ink); background: var(--paper); }
   .archive-header .account-status button,.archive-header .account-status a { padding: 4px 6px; }
 }
 
-.book-spread { display: flex; flex: 1; min-height: 0; }
+.book-reader { overflow-y: auto; scrollbar-gutter: stable; }
+.book-reader > .archive-header, .book-reader > .book-toolbar { flex-shrink: 0; }
+.book-spread { display: flex; flex: 0 0 var(--book-reading-height); height: var(--book-reading-height); min-height: 0; }
 .book-sheet { position: relative; flex: none; margin: auto; }
 .book-sheet img { width: 100%; }
 .book-name-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -108,7 +110,7 @@ body { color: var(--ink); background: var(--paper); }
 .book-selection strong { color: var(--pine); font-family: var(--book-type); font-size: 15px; }
 .book-selection span { color: var(--muted); }
 .book-person {
-  flex: 0 0 clamp(24rem, 34vw, 34rem); min-width: 0; overflow: auto; overscroll-behavior: contain;
+  flex: 0 0 clamp(24rem, 34vw, 34rem); min-width: 0; overflow: auto; overscroll-behavior: auto;
   padding: 0 clamp(16px, 2vw, 30px) 28px; border-left: 1px solid var(--rule);
   background: var(--paper); color: var(--ink); overflow-wrap: anywhere; line-height: 1.55;
 }
@@ -203,3 +205,19 @@ body { color: var(--ink); background: var(--paper); }
   .lineage-dialog-help { padding: 8px 12px; }
   .lineage-canvas { padding: 20px; }
 }
+
+.book-page-people { flex: none; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.book-page-people > h2 { margin: 0; padding: 12px clamp(12px, 3vw, 48px); color: var(--pine); font: 600 1rem/1.5 var(--book-type); }
+.book-page-table { padding: 0 clamp(12px, 3vw, 48px) 10px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.book-page-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.book-page-table th { background: #eceee5; color: var(--pine); }
+.book-page-table th, .book-page-table td { padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+.book-page-table tr[aria-selected=true] { background: #274b4012; }
+.book-page-table a { color: var(--pine); font-family: var(--book-type); font-weight: 600; }
+.book-page-table small { color: var(--muted); font-size: .75rem; }
+
+@media (max-width: 700px) { .book-page-table th, .book-page-table td { padding: 8px 5px; } }
+
+.book-scan { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.book-scan > .book-footer { flex: none; }
+.book-footer-row { flex-wrap: wrap; }
