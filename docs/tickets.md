@@ -65,7 +65,7 @@
 | T045 | [영역 OCR 작업 큐와 상태 조회](tickets/T045-T046.md#t045) | T032 | 대기 |
 | T046 | [영역 OCR 로컬 작업자 연결](tickets/T045-T046.md#t046) | T045, T033 | 대기 |
 | T047 | [MySQL 전환 설계와 의존성 목록](tickets/T047-T054.md#t047) | — | 완료 |
-| T048 | [로컬 MySQL Compose와 연결 설정](tickets/T047-T054.md#t048) | T047 | 대기 |
+| T048 | [로컬 MySQL Compose와 연결 설정](tickets/T047-T054.md#t048) | T047 | 리뷰 대기 |
 | T049 | [MySQL 족보 스키마와 무결성 규칙](tickets/T047-T054.md#t049) | T047, T048 | 대기 |
 | T050 | [Python OCR 적재기 MySQL 연결](tickets/T047-T054.md#t050) | T049 | 대기 |
 | T051 | [웹 DB 연결과 읽기 경로 전환](tickets/T047-T054.md#t051) | T049 | 대기 |

@@ -720,3 +720,10 @@
 - MySQL 8.4 LTS와 단일 `genealogy` database를 기준으로 정했다. 기존 PostgreSQL 데이터는 옮기지 않으며, 기존 볼륨 자동 삭제도 하지 않는다(D044).
 - JSON·배열·부분 유일성·감사 이력·현재값 뷰·advisory lock/`xmin`·재귀 계보·NFKC 검색·드라이버 반환 계약별 포팅 방침과 T049~T054 배분을 기록했다.
 - 공식 MySQL 릴리스 안내 및 Better Auth MySQL 연결 방식을 참고했다. 문서 diff 공백 검사를 확인했고 사용자 확인 후 T047을 완료했다. T048부터 실제 구현을 진행한다.
+
+## 2026-12-11 — T048 로컬 MySQL Compose, 사용자 검수 대기
+
+- MySQL 8.4 서비스를 UTF-8 문자셋·바이너리 collation, loopback 포트, 전용 `mysql-data` 볼륨, healthcheck와 함께 추가했다. 전환 중 기존 PostgreSQL 서비스와 데이터 볼륨은 유지한다.
+- `.env.mysql.example`과 [로컬 MySQL 운영 안내](research/local-mysql.md)를 만들었다. 앱 연결·테이블 생성은 후속 T049~T052 범위다.
+- Compose 설정 해석을 확인하고, 격리된 임시 Compose 프로젝트에서 MySQL 시작·SQL 쓰기·중지/재시작 후 읽기를 확인했다. 임시 프로젝트와 볼륨을 제거했고 기존 PostgreSQL 컨테이너·볼륨이 유지됨을 확인했다.
+- T048은 사용자 검수 대기다. 개발자 `.env`는 변경하지 않았다.
